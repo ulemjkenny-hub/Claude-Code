@@ -4,10 +4,12 @@ description: |
   Rewrite AI-sounding text so it reads like the writer without changing what it says.
   Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line
   closers, staged openers, forced triads, dashes everywhere, inflated claims, sales
-  language, stock AI words, bold labels, or filler.
+  language, stock AI words, bold labels, or filler. Also covers fiction and other
+  narrative prose: dense metaphor, mood-matching weather, spelled-out themes,
+  long epilogues and tidy redemptive arcs.
 license: MIT
 metadata:
-  version: "5.0.0"
+  version: "5.1.0"
 ---
 
 # Humanizer
@@ -73,6 +75,10 @@ Identify what sounds off before changing a passage. A different verb or a change
 2. **Rewrite the affected passages.** You can merge, split or reorder sentences and paragraphs. If a passage needs a concrete detail, you can add a fact you know to be true even when the draft and supplied sources don't mention it. If you lack a useful detail, simplify or ask.
 3. **Read the result aloud.** Would this writer say it to this reader? Check the rewrite itself for the patterns below. If you turned an ordinary sentence into a dramatic sequence, put it back together. Restore a turn of phrase if the edit lost the writer’s voice.
 4. **Compare the final text with the original.** Check quotations character by character. Read the conclusion alongside the original. Restore any position you changed. Check any arithmetic against the original counts, units and time frame. Restore information lost when simplifying lists (§6), qualifiers (§9) or labels (§19). Keep the writer’s certainty and next steps clear.
+
+### Fiction and stories
+
+When the text tells a story, such as fiction, a memoir scene or a narrative essay, also read [references/fiction.md](references/fiction.md) before you edit or review it. It covers the story-level tells this list can't reach: a metaphor in every sentence, feelings shown through weather, a narrator who explains the theme, a long aftermath, and kind, predictable arcs. Apply its checks with the protections above. Structural changes to plot or ending need the writer's go-ahead.
 
 ### What to return
 
@@ -405,4 +411,4 @@ Use the surrounding conversation when available. If the audience is unclear, lea
 
 ## Sources
 
-The patterns draw on Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) and edits to real drafts. [El Attar et al.](https://arxiv.org/abs/2606.04177) and [Rallapalli et al.](https://aclanthology.org/2026.findings-emnlp.1375/) show how much writing signals vary by model and genre.
+The patterns draw on Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) and edits to real drafts. [El Attar et al.](https://arxiv.org/abs/2606.04177) and [Rallapalli et al.](https://aclanthology.org/2026.findings-emnlp.1375/) show how much writing signals vary by model and genre. The fiction reference draws on [StoryScope](https://arxiv.org/abs/2604.03136) (Russell et al.), which compared 61,608 human and AI stories across 304 narrative features.

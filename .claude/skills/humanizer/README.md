@@ -162,6 +162,10 @@ Humanizer starts by asking who’s reading. Take the same update about a faster 
 
 If that call was in your draft, it belongs in the essay. Humanizer looks for details worth keeping, places where the reader needs more context and sentences that sound out of character. It reads the result back against the original before returning it.
 
+### Fiction
+
+Stories give themselves away at a level word swaps can't reach. When the text tells a story, Humanizer also reads [references/fiction.md](references/fiction.md). It checks ten story-level tells, such as a metaphor in every sentence, weather that matches the mood, a narrator who explains the theme and a long epilogue after the climax. Each tell shows how often human writers and AI models use it.
+
 ## The 26 patterns
 
 The first five are good places to start. A single word or punctuation mark tells you little about who wrote a sentence. The examples below illustrate edits, with full instructions and exceptions in [SKILL.md](SKILL.md).
@@ -252,6 +256,7 @@ Humanizer edits English prose for human readers. It doesn't aim to bypass AI det
 - [Wikipedia’s Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by [WikiProject AI Cleanup](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_AI_Cleanup).
 - [El Attar et al.](https://arxiv.org/abs/2606.04177) studied which signals vary by model and subject.
 - [Rallapalli et al.](https://aclanthology.org/2026.findings-emnlp.1375/) compared style across eight genres and eleven models.
+- [StoryScope](https://arxiv.org/abs/2604.03136) (Russell, Rajendhran, Pham, Iyyer and Wieting) compared 10,239 published human stories with stories by five models on the same prompts, across 304 narrative features. Its [code and data](https://github.com/jenna-russell/storyscope) are the source of the fiction reference.
 
 ## Version history
 

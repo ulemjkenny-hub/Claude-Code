@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.0
+
+- Added `references/fiction.md` for fiction and other narrative prose. It covers ten story-level tells measured in StoryScope (Russell et al.), which compared 10,239 human stories with stories from five models on the same prompts. Each tell lists human and AI rates, with Claude's rate where it differs most.
+- The tells include dense figurative language, emotion mirrored in weather and the body, spelled-out themes, an extended aftermath, redemptive arcs, a single polished register and composed rhythm.
+- Added per-model stock-phrase counts and an eight-question review checklist for stories.
+- `SKILL.md` points to the new file when the text tells a story. Structural changes to plot or ending still need the writer's go-ahead.
+
 ## 5.0.0
 
 - Pasted text now returns just the finished rewrite. Ask to see the edits for a short explanation, or request a review for feedback without edits.
