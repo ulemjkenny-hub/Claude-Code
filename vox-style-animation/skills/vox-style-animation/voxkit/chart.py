@@ -32,7 +32,8 @@ class Chart(Scene):
         pw, ph = W + 2 * OX, H + 2 * OY
         base = T.paper(int(pw * U), int(ph * U), s.get("paper", "white" if not ez else "ez"), self.seed % 9, show_through=False)
         L = Y.Layout()
-        x0, x1 = 210 + OX, W - 190 + OX
+        wide = Y.width(s.get("prefix", "") + fmt(max(v for _, v in data) * 1.25, 0, mn) + s.get("suffix", ""), "sans-sb", 27)
+        x0, x1 = max(210, 200 + wide) + OX, W - 190 + OX  # the axis numbers stay clear of the edge when the camera goes in
         size, ls = Y.fit(s["title"], self.th["head"], x1 - x0, 150, 74, 40, 1.08)
         y = L.para(s["title"], x0, 92 + OY, Y.snug(s["title"], self.th["head"], size, x1 - x0), self.th["head"], size, "#000000", 1.08) + 6
         if s.get("sub"):

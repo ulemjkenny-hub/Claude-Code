@@ -18,7 +18,7 @@ The user gives a script. You turn it into a storyboard file, render it, look at 
 3. **Collect what the scenes need**: pictures, exact quotes, exact data, sources. See "Pictures and facts".
 4. **Write `story.json`** in a new folder for the film, pictures in `img/` next to it. Read `references/scenes.md` for every scene's fields before you write; unknown fields are refused with a message that says what is allowed. `examples/dollar/story.json` is a complete film to start from.
 5. **`$VOX story.json --stills`** makes one contact sheet per scene in `out/stills/`. Open every one and check it against "Look before you render". This takes seconds per scene; a render takes minutes, so find the problems here.
-6. **`$VOX story.json`** renders. Expect roughly 5 to 7 seconds of work per second of film on 4 cores: run it in the background for anything over 20 seconds. After a fix, `--only id,id` re-renders just those scenes and joins the film again. `--draft` gives a fast half-size preview.
+6. **`$VOX story.json`** renders. Expect 8 to 10 seconds of work per second of film on 4 cores, so about 10 minutes for a one-minute film: run it in the background. After a fix, `--only id,id` re-renders just those scenes and joins the film again. `--draft` gives a fast half-size preview.
 7. **Look at the result**: pull a few frames from `out/video.mp4` around the cuts and marks. Then send the video and say where the clips are.
 
 Do not come back with questions you can settle yourself: pace, scene choice, colours and transitions are your decisions. Ask only when the script cannot be animated without the answer, such as a quote with no source or a number that contradicts itself.
