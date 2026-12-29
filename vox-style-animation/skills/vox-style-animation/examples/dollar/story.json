@@ -1,0 +1,268 @@
+{
+ "title": "The day the dollar left gold",
+ "theme": "vox",
+ "scenes": [
+  {
+   "id": "treasury",
+   "type": "collage",
+   "say": "In August 1971, one decision in Washington changed what a dollar is.",
+   "image": "img/hamilton.jpg",
+   "cut": [
+    [
+     0,
+     0.565
+    ],
+    [
+     0.02,
+     0.47
+    ],
+    [
+     0.5,
+     0.355
+    ],
+    [
+     0.995,
+     0.475
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "title": "The dollar",
+   "label": "US Treasury, Washington",
+   "source": "Library of Congress",
+   "out": "speed"
+  },
+  {
+   "id": "vault",
+   "type": "archive",
+   "say": "Until then, foreign governments could trade thirty-five dollars for an ounce of American gold.",
+   "image": "img/gold.jpg",
+   "crop": [
+    0.012,
+    0.015,
+    0.99,
+    0.985
+   ],
+   "to": [
+    0.8,
+    0.45
+   ],
+   "push": 1.16,
+   "label": "Gold vault, around 1935",
+   "source": "National Archives",
+   "in": "speed",
+   "out": "clouds"
+  },
+  {
+   "id": "bretton",
+   "type": "map",
+   "say": "That deal was made in July 1944, when forty-four nations met at a hotel in Bretton Woods, New Hampshire.",
+   "center": [
+    -84,
+    41.5
+   ],
+   "span_km": 4600,
+   "to": {
+    "lon": -72.6,
+    "lat": 43.6,
+    "zoom": 2.7,
+    "at": 1.2,
+    "dur": 2.6
+   },
+   "highlight": [
+    {
+     "iso": "USA",
+     "color": "green",
+     "at": 0.5,
+     "label": "United States",
+     "label_at": [
+      -76.6,
+      41.9
+     ],
+     "label_w": 330
+    }
+   ],
+   "labels": [
+    {
+     "text": "Canada",
+     "lon": -76.5,
+     "lat": 47.2
+    },
+    {
+     "text": "Atlantic Ocean",
+     "lon": -67.6,
+     "lat": 41.3,
+     "kind": "sea",
+     "at": 3.0
+    }
+   ],
+   "pins": [
+    {
+     "lon": -71.44,
+     "lat": 44.26,
+     "label": "Bretton Woods",
+     "cue": "Bretton Woods",
+     "side": "left"
+    }
+   ],
+   "source": "Natural Earth",
+   "in": "clouds"
+  },
+  {
+   "id": "promise",
+   "type": "headline",
+   "say": "By the 1960s, there were more dollars in the world than America had gold to cover.",
+   "text": "More dollars in the world than gold to cover them",
+   "marks": [
+    {
+     "kind": "highlight",
+     "on": "than gold to cover them"
+    }
+   ],
+   "source": "US State Department, Office of the Historian"
+  },
+  {
+   "id": "chapter",
+   "type": "chapter",
+   "say": "Then came a Sunday night.",
+   "title": "The night the window closed",
+   "steps": [
+    "The promise",
+    "The window closes",
+    "Gold runs"
+   ],
+   "active": 1
+  },
+  {
+   "id": "speech",
+   "type": "document",
+   "say": "The president told the country he was closing the gold window. He used one careful word: temporarily.",
+   "org": "Transcript excerpt",
+   "title": "Address to the Nation Outlining a New Economic Policy",
+   "meta": "Richard Nixon, August 15, 1971",
+   "body": [
+    "\"I have directed Secretary Connally to suspend temporarily the convertibility of the dollar into gold or other reserve assets, except in amounts and conditions determined to be in the interest of monetary stability and in the best interests of the United States.\""
+   ],
+   "size": 34,
+   "marks": [
+    {
+     "kind": "highlight",
+     "on": "to suspend temporarily the convertibility of the dollar into gold",
+     "cue": "closing the gold window"
+    },
+    {
+     "kind": "circle",
+     "on": "temporarily",
+     "cue": "temporarily"
+    }
+   ],
+   "source": "The American Presidency Project"
+  },
+  {
+   "id": "never",
+   "type": "screen",
+   "say": "That December the dollar was reset at thirty-eight dollars an ounce. The gold window stayed shut.",
+   "site": "Timeline",
+   "section": "What happened next",
+   "title": "Temporary, in practice",
+   "body": [
+    "August 15, 1971. Convertibility into gold is suspended.",
+    "December 1971. The dollar is devalued to $38 an ounce. Convertibility into gold is not restored."
+   ],
+   "marks": [
+    {
+     "kind": "highlight",
+     "on": "not restored"
+    }
+   ],
+   "source": "Federal Reserve History"
+  },
+  {
+   "id": "gold",
+   "type": "chart",
+   "say": "Gold, once fixed, was free to move. By 1979 an ounce averaged three hundred and seven dollars.",
+   "kind": "line",
+   "title": "The price of gold, once it was free to move",
+   "sub": "US dollars per ounce, annual average",
+   "prefix": "$",
+   "data": [
+    [
+     1970,
+     36
+    ],
+    [
+     1971,
+     41
+    ],
+    [
+     1972,
+     58
+    ],
+    [
+     1973,
+     97
+    ],
+    [
+     1974,
+     159
+    ],
+    [
+     1975,
+     161
+    ],
+    [
+     1976,
+     125
+    ],
+    [
+     1977,
+     148
+    ],
+    [
+     1978,
+     193
+    ],
+    [
+     1979,
+     307
+    ]
+   ],
+   "highlight": 1979,
+   "note": {
+    "x": 1971,
+    "text": "gold window closes, August 1971",
+    "side": "right"
+   },
+   "source": "LBMA annual averages, via MetalCharts",
+   "out": "speed"
+  },
+  {
+   "id": "trust",
+   "type": "parallax",
+   "say": "A dollar used to be a claim on metal. Since that night, it has been a claim on trust.",
+   "image": "img/hamilton.jpg",
+   "crop": [
+    0.17,
+    0.42,
+    0.78,
+    0.92
+   ],
+   "focus": [
+    0.5,
+    0.22
+   ],
+   "title": "Trust",
+   "label": "Alexander Hamilton, first Treasury secretary",
+   "source": "Library of Congress",
+   "in": "speed",
+   "out": "fade",
+   "title_y": 470
+  }
+ ]
+}
