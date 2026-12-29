@@ -146,7 +146,8 @@ class Scene:
         if lab:
             self._chip.append((self.chip_image(lab, 34, self.th["label"]), x, H - SAFE - (50 if src else 6), .35))
         if src:
-            self._chip.append((self.chip_image(self.th["source"] + src, 21, "sans-sb"), x, H - SAFE + 6, .5))
+            word = "Эх сурвалж: " if self.show.get("lang") == "mn" else self.th["source"]
+            self._chip.append((self.chip_image(word + src, 21, "sans-sb"), x, H - SAFE + 6, .5))
 
     def chip_image(self, text, size, fnt, col=None):
         u = 2

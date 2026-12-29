@@ -34,7 +34,7 @@ Do not come back with questions you can settle yourself: pace, scene choice, col
 | people or places to introduce | `photos` | prints dropped on a table, 1 to 5 |
 | the past, seen | `archive` | still or video turned into old film |
 | a place, a route, a neighbour, a distance | `map` | real terrain and borders, camera goes in |
-| a number over time, or a comparison | `chart` | drawn by hand on exact axes |
+| a number over time, a comparison, two rivals on one graph | `chart` | drawn by hand on exact axes |
 | something found online, a post, a page | `screen` | looks filmed off a display |
 | a mood, an opening, a closing line | `parallax` | one photo split in depth, title between the layers |
 | a new part of the story | `chapter` | timeline card with a red progress line |
@@ -55,7 +55,7 @@ Rhythm matters as much as choice. Never run the same scene type three times in a
 This style looks like evidence, so the content has to be true.
 
 - Find pictures with `$VOX fetch search "..." --from loc` (Library of Congress) or `--from commons` (Wikimedia Commons), download with `$VOX fetch get <page> img/name.jpg`. Credits are kept in `img/credits.json`. Check the date and the licence it prints, and look at the picture: a search hit is not proof that it shows what the script says. Pictures the user supplies come first.
-- Wikimedia allows few requests a minute and may ask for a wait of up to three minutes; the tool waits. Do one download at a time, in the background, while you write the storyboard. If a web search tool is available, use it to find exact file names first.
+- Wikimedia refuses most requests for original files, so the tool takes its standard sizes. It also allows few requests a minute and may ask for a wait of up to three minutes; the tool waits. Do one download at a time, in the background, while you write the storyboard. If a web search tool is available, use it to find exact file names first.
 - `$VOX pick img/name.jpg grid.jpg` draws a 0 to 1 grid over a picture so you can read off `crop`, `cut`, `focus` and `box` values. Crop scan borders and handwritten numbers away.
 - **Never fake a record.** `document` and `newspaper` pages you typeset must be readable as recreations: quote exactly, name the source, keep the neutral masthead, and write "Transcript excerpt" or "Recreated page" where the real thing would carry a seal or a logo. To show the real page, use the scan or PDF itself (`image` or `pdf`).
 - Do not put a real person in a place or a pose they were not in, and do not invent a quote, a post or an article for `screen`.

@@ -383,7 +383,12 @@ class Headline(Scene):
         elif b:
             t0 = self.marks[0][1]
             cx, cy, _ = self.frame_box(b)
-            keys += [(max(.1, t0 - .7), W / 2, H / 2, 1.012, 0), (t0 + .25, lerp(W / 2, cx, .35), lerp(H / 2, cy, .35), z1 + .09, -.5)]
+            tx0, tx1 = min(q.x for q in L.words), max(q.x + q.w for q in L.words)
+            ty0, ty1 = min(q.y - q.size * .8 for q in L.words), max(q.y + q.size * .25 for q in L.words)
+            m = 112  # the camera leans towards the marked words, but every word stays in the frame
+            z = max(1.0, min(z1 + .09, (W - 2 * m) / (tx1 - tx0), (H - 2 * m) / (ty1 - ty0)))
+            hold = lambda want, lo, hi, full: clamp(want, hi + m / z - full / 2 / z, lo - m / z + full / 2 / z)
+            keys += [(max(.1, t0 - .7), W / 2, H / 2, 1.012, 0), (t0 + .25, hold(lerp(W / 2, cx, .35), tx0, tx1, W), hold(lerp(H / 2, cy, .35), ty0, ty1, H), z, -.5)]
         self.cam = Camera(W, H, keys, self.drift, seed=self.seed % 7)
 
     def _schedule(self):

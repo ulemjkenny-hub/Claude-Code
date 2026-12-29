@@ -91,7 +91,7 @@ Lines under your text are filled with blurred print, so the page looks full with
 
 ## chapter
 
-`title`, `steps` (2 to 5 short names on the timeline), `active` (which one, counting from 0), `number`.
+`title`, `steps` (2 to 6 short names on the timeline, spaced evenly), `active` (which one, counting from 0), `number`.
 
 ## collage
 
@@ -126,7 +126,7 @@ Or supply `layers`: `[{ "image", "depth", "x", "y", "w", "cut": true }]` from ba
 
 - `center` is `[longitude, latitude]`; `span_km` is the width of the opening view, 300 to 15000.
 - `to` is where the camera goes: `zoom` 1.2 to 3, optional `at` and `dur`.
-- `highlight` fills a country (ISO three-letter code; `red`, `green`, `purple`, `gold`, `blue`, `teal` or hex). Its name is placed in the widest free strip. If the camera ends on a part of a big country, give `label_at` `[lon, lat]` and `label_w` (width in pixels before zoom).
+- `highlight` fills a country (ISO three-letter code; `red`, `green`, `purple`, `gold`, `blue`, `teal` or hex). Its name is placed in the widest free strip. A map centred near longitude 180 shows the Pacific with America on the right; there give both countries `label_at`. If the camera ends on a part of a big country, give `label_at` `[lon, lat]` and `label_w` (width in pixels before zoom).
 - `labels` are the quiet names: `kind` `country`, `sea` or `city`. Put them where the camera ends up; a name fades out when the camera leaves it at the edge.
 - `arrows`, `pins` take `cue` or `at`. A pin's `side` is `right` or `left`. `clouds: false` clears the sky.
 - Borders are Natural Earth's; they follow who controls a place on the ground. For a disputed region check that the drawing matches what the script says, and tell the user.
@@ -139,7 +139,18 @@ Or supply `layers`: `[{ "image", "depth", "x", "y", "w", "cut": true }]` from ba
   "note": { "x": 1971, "text": "gold window closes" }, "source": "LBMA annual averages" }
 ```
 
-`kind` `line` or `bar`. `data` is a list of `[x, value]`; numeric x values are placed on a true scale. `highlight` is the x that gets the big number (default the last). `note` writes by hand with an arrow and finds a free spot; `side` and `up` override. `prefix`, `suffix`, `decimals`, `y0` (line charts only), `first: false` to hide the first value on a line. `source` is required. Say in `sub` what the number is and its unit.
+`kind` `line` or `bar`. `data` is a list of `[x, value]`; numeric x values are placed on a true scale. `highlight` is the x that gets the big number (default the last). `note` writes by hand with an arrow and finds a free spot; `side` and `up` override. `prefix`, `suffix`, `decimals`, `y0` (line charts only), `first: false` to hide the first value on a line. `source` is required. Say in `sub` what the number is and its unit. `note` also takes `size` (46; about 78 for the one number the scene is about). A run of years is labelled at round years plus both ends, and up to about 90 bars fit.
+
+**Two or three lines against each other** use `series` in place of `data`:
+
+```json
+{ "id": "power", "type": "chart", "say": "America peaked after 1945 ... China climbs from 1980 ...", "title": "Relative standing of great powers", "sub": "index, 1 = the highest in history",
+  "series": [ { "name": "USA", "color": "blue", "data": [[1945, 0.97], [2020, 0.82]], "cue": "America" },
+              { "name": "China", "color": "red", "data": [[1945, 0.2], [2020, 0.72]], "cue": "China" } ],
+  "ring": { "x": 2020 }, "source": "..." }
+```
+
+Each line is drawn when its name (or its `cue`) is said, and its name is written where there is room. `ring` circles the lines at that x and the camera ends close on it. `push` sets how close: 1.9 with a ring, still without one; between 1.04 and 1.5 is refused because it would cut through the title. A series scene needs about 3 seconds more than its sentence takes to say when it has a ring, so give it a long sentence or a `dur`.
 
 ## screen
 

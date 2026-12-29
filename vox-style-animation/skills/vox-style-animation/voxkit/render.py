@@ -33,7 +33,7 @@ KEYS = {
     "archive": {"image", "video", "start", "tone", "ratio", "height", "push", "to", "focus", "crop"},
     "parallax": {"image", "cut", "crop", "layers", "title", "title_x", "title_y", "title_size", "title_color", "screen", "move", "tone", "focus"},
     "map": {"center", "span_km", "to", "highlight", "labels", "arrows", "pins", "clouds"},
-    "chart": {"kind", "title", "sub", "data", "prefix", "suffix", "decimals", "highlight", "note", "y0", "paper", "first"},
+    "chart": {"kind", "title", "sub", "data", "prefix", "suffix", "decimals", "highlight", "note", "y0", "paper", "first", "series", "ring", "push"},
     "screen": {"site", "section", "title", "byline", "body", "photo", "photo_crop", "image", "crop", "marks"},
 }
 LIST_KEYS = {
@@ -44,8 +44,9 @@ LIST_KEYS = {
     "labels": {"text", "lon", "lat", "kind", "size", "at"},
     "arrows": {"from", "to", "at", "cue", "color", "bend"},
     "pins": {"lon", "lat", "label", "at", "cue", "side"},
+    "series": {"name", "data", "color", "cue"},
 }
-NEEDS = {"headline": ["text"], "newspaper": ["headline"], "photos": ["photos"], "chapter": ["title"], "map": ["center", "span_km"], "chart": ["title", "data", "source"], "collage": ["image"]}
+NEEDS = {"headline": ["text"], "newspaper": ["headline"], "photos": ["photos"], "chapter": ["title"], "map": ["center", "span_km"], "chart": ["title", "source"], "collage": ["image"]}
 
 
 def classes():

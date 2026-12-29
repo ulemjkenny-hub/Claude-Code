@@ -33,7 +33,7 @@ def http(url, tries=5):
             if i == tries - 1:
                 raise
             ra = getattr(e, 'headers', None) and e.headers.get('Retry-After')
-            wait = min(180, max(3 * (i + 1), int(ra) + 2 if ra and ra.isdigit() else 0))  # both archives throttle: wait as told, never hammer
+            wait = min(180, max(3 * (i + 1), int(ra) + 2 if ra and ra.isdigit() else 0))  # the archives throttle: wait as told, never hammer
             print(f"  the archive asks to wait {wait}s", file=sys.stderr, flush=True)
             time.sleep(wait)
 
@@ -42,6 +42,17 @@ def strip(s):
     s = re.sub(r"\s+", " ", re.sub("<[^>]+>", " ", s or "")).strip()
     s = re.sub(r"\s*date QS:\S+", "", s)  # Commons leaves machine data in its date and author fields
     return "unknown" if s.lower().startswith("unknown author") else s
+
+
+def standard(url, size, width):
+    """Wikimedia asks tools to take its standard sizes and refuses most requests for originals."""
+    url = url.split("?")[0]
+    w = next((w for w in (3840, 1920, 1280, 960) if w < size[0] and w <= max(width, 960) * 1.3), None)
+    if not w or "/commons/" not in url or "/thumb/" in url:
+        return url
+    head, name = url.rsplit("/", 1)
+    ext = ".jpg" if name.lower().endswith((".tif", ".tiff")) else ""
+    return head.replace("/commons/", "/commons/thumb/") + f"/{name}/{'lossy-page1-' if ext else ''}{w}px-{name}{ext}"
 
 
 def commons(q=None, title=None, n=8, width=3000):
@@ -88,7 +99,8 @@ def get(ref, out, width=3000):
         r = commons(title=t, width=width)
         if not r:
             raise SystemExit(f"not found on Commons: {t}")
-        url, meta = r[0]["url"], r[0]
+        meta = r[0]
+        url = standard(meta["url"], meta["size"], width)
     b = http(url)
     import cv2
     import numpy as np

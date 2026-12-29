@@ -16,17 +16,31 @@ def fmt(v, dec, mn):
 
 
 class Chart(Scene):
-    """spec: kind 'line'|'bar', title, unit (prefix/suffix), data [[x, y], ...], source (required), highlight x, note {x, text}, y0."""
+    """spec: kind 'line'|'bar', title, unit (prefix/suffix), data [[x, y], ...] or series [{name, data, color, cue}], source (required), highlight x, note {x, text}, ring {x, cue}, y0."""
     corner, U = .55, 2.0
 
     def build(self):
         s, U, mn = self.s, self.U, self.show["lang"] == "mn"
         if not s.get("source"):
             raise StoryError(f"{s['id']}: a chart needs a 'source'")
-        data = [(str(x), float(y)) for x, y in s["data"]]
+        kind, ser = s.get("kind", "line"), s.get("series")
+        if bool(ser) == bool(s.get("data")):
+            raise StoryError(f"{s['id']}: give a chart either 'data' (one line or bars) or 'series' (two or three lines)")
+        if ser:
+            if kind != "line" or not 2 <= len(ser) <= 3 or any(not q.get("name") or len(q.get("data", [])) < 2 for q in ser):
+                raise StoryError(f"{s['id']}: 'series' takes two or three lines, each with a 'name' and at least two values")
+            if s.get("note") or s.get("highlight") is not None:
+                raise StoryError(f"{s['id']}: 'note' and 'highlight' belong to a single line; with 'series' use 'ring'")
+            at_x = {}
+            for q in ser:
+                for x, y in q["data"]:
+                    at_x.setdefault(float(x), []).append(float(y))
+            data = [(f"{x:g}", max(at_x[x])) for x in sorted(at_x)]
+        else:
+            data = [(str(x), float(y)) for x, y in s["data"]]
         if len(data) < 2:
             raise StoryError(f"{s['id']}: a chart needs at least two values")
-        self.data, kind = data, s.get("kind", "line")
+        self.data = data
         ez = self.th["name"] == "ez"
         OX, OY = 150, 100
         pw, ph = W + 2 * OX, H + 2 * OY
@@ -39,7 +53,7 @@ class Chart(Scene):
         if s.get("sub"):
             y = L.para(s["sub"], x0, y, x1 - x0, self.th["body"], 37, "#000000", 1.25)
         top, bot = y + 74, H - 232 + OY
-        ys = [v for _, v in data]
+        ys = [v for _, v in data] if not ser else [float(y) for q in ser for _, y in q["data"]]
         lo = 0.0 if kind == "bar" or min(ys) >= 0 and s.get("y0", 0) == 0 else float(s.get("y0", min(ys)))
         lo = min(lo, min(ys))
         if kind == "bar" and min(ys) < 0:
@@ -52,7 +66,7 @@ class Chart(Scene):
             hi += tick * .5
         lo = math.floor(lo / tick) * tick
         pre, suf, dec = s.get("prefix", ""), s.get("suffix", ""), int(s.get("decimals", 0))
-        tdec = max(0, -math.floor(math.log10(tick) + 1e-9)) if tick < 1 else (1 if tick % 1 else 0)
+        tdec = next(d for d in range(9) if abs(round(tick, d) - tick) < 1e-9)
         py = lambda v: bot - (v - lo) / (hi - lo) * (bot - top)
         v = lo
         while v <= hi + 1e-9:
@@ -69,18 +83,26 @@ class Chart(Scene):
         else:
             slot = (x1 - x0) / n
             px = [x0 + slot * (i + .5) for i in range(n)]
-        every, last = 1, -1e9
+        every = 1
         while any(px[i + every] - px[i] < max(Y.width(data[i][0], "sans-sb", 29) + 20, 40) for i in range(0, n - every, every)):
             every += 1
+        show = {i for i in range(n) if (n - 1 - i) % every == 0}
+        yrs = [int(q) if q.isdigit() else None for q, _ in data]
+        if every > 1 and None not in yrs and all(b - a == 1 for a, b in zip(yrs, yrs[1:])):  # a run of years: round ones, plus both ends
+            every = next(e for e in (2, 5, 10, 20, 25, 50, 100) if e >= every)
+            gap = Y.width("2000", "sans-sb", 29) + 20
+            show = {0, n - 1} | {i for i, y_ in enumerate(yrs) if y_ % every == 0 and px[i] - px[0] > gap and px[-1] - px[i] > gap}
         for i, (q, _) in enumerate(data):
-            if i % every == 0 or i == n - 1 and px[i] - last > Y.width(q, "sans-sb", 29) + 20:
+            if i in show:
                 w = Y.width(q, "sans-sb", 29) + 4
                 L.para(q.replace(" ", "\u00a0"), px[i] - w / 2, bot + 24, w, "sans-sb", 29, "#1c1c1c", align="center")
-                last = px[i]
         self.img = to_skia(Y.print_layout(L, base, U, self.seed, rough=.7))
         self.org, self.pp = (OX, OY), (pw, ph)
         P = [(x - OX, py(v) - OY) for x, (_, v) in zip(px, data)]
         self.P, self.kind, self.bot = P, kind, bot - OY
+        self.note, self.labels, self.lines = None, [], []
+        if ser:
+            return self._series(ser, P, py, OY)
         t0, self.draw_d = .7, clamp(self.dur * .42, 1.2, 3.4)
         self.t0 = t0
         hl = str(s["highlight"]) if s.get("highlight") is not None else None
@@ -100,9 +122,9 @@ class Chart(Scene):
                 ink = np.array([.055, .055, .06] if i != self.hl else np.array(M.rgb(M.color(pen))) / 255, np.float32)
                 cov = np.ones(img.shape[:2], np.float32)
                 self.bars.append((to_skia(Y.printed(cov, img, np.broadcast_to(ink, img.shape).astype(np.float32), (self.seed, i), U, rough=0, soft=0, wear=.55, grain=.2)), x, y_, bw))
-                self.sfx(t0 + self.draw_d * i / n, "paper", .25, .45, (x - 960) / 1000)
+                if i % -(-n // 10) == 0:  # a long row rustles, it does not rattle
+                    self.sfx(t0 + self.draw_d * i / n, "paper", .25, .45, (x - 960) / 1000)
         # value labels: the highlighted point always, bars all of them
-        self.labels = []
         for i in (range(n) if kind == "bar" and n <= 8 else sorted({self.hl, 0} if s.get("first", True) else {self.hl})):
             big = i == self.hl
             txt = pre + fmt(data[i][1], dec, mn) + suf
@@ -114,7 +136,6 @@ class Chart(Scene):
                 lx = min(lx, W - SAFE - 70 - w)
             at = t0 + (self.draw_d * (i / max(n - 1, 1)) if kind == "line" else self.draw_d * i / n + .4)
             self.labels.append((txt, lx, ly, sz, at, "#141414" if not big or kind == "bar" and ez else M.color(pen)))
-        self.note = None
         end = t0 + self.draw_d
         if s.get("note"):
             nt = s["note"]
@@ -122,9 +143,10 @@ class Chart(Scene):
             nx, ny = P[i]
             side = nt.get("side", "left" if nx > W * .6 else "right")
             hand = "hand" if not ez else "sans-b"
-            sz = 46 if not ez else 32
-            lines = [" ".join(q) for q in Y.wrap(nt["text"], hand, sz, 430)]
-            bw_ = 430  # balance the lines: no lonely last word
+            sz = int(nt.get("size", 46 if not ez else 32))
+            bw_ = max(430, sz * 7)
+            lines = [" ".join(q) for q in Y.wrap(nt["text"], hand, sz, bw_)]
+            # balance the lines: no lonely last word
             while len(tryl := Y.wrap(nt["text"], hand, sz, bw_ - 12)) == len(lines) and bw_ > 120 and max(Y.width(" ".join(q), hand, sz) for q in tryl) <= bw_ - 12:
                 bw_, lines = bw_ - 12, [" ".join(q) for q in tryl]
             at = max(end + .15, self.cue(nt.get("cue"), 0) or 0)
@@ -172,6 +194,64 @@ class Chart(Scene):
         if end > self.dur - .6:
             raise StoryError(f"{s['id']}: the scene is too short ({self.dur:.1f}s) for its chart; give it a longer line or 'dur'")
 
+    def _series(self, ser, P, py, OY):
+        """Two or three lines: each is drawn when it is named, and its name stands where no line runs."""
+        s, U = self.s, self.U
+        xs = {float(q): p[0] for (q, _), p in zip(self.data, P)}
+        cols = ["blue", "red", "black"]
+        runs = [np.array([(xs[float(x)], py(float(y)) - OY) for x, y in q["data"]]) for q in ser]
+        dense = [np.concatenate([np.linspace(a, b, max(4, int(abs(b[0] - a[0]) / 5)), endpoint=False) for a, b in zip(r, r[1:])] + [r[-1:]]) for r in runs]
+        z = float(s.get("push", 1.9 if s.get("ring") else 1.0))  # with a ring the camera ends close on it
+        if 1.04 < z < 1.5:
+            raise StoryError(f"{s['id']}: push {z} would cut through the title; use up to 1.04, or 1.5 and more for a close-up")
+        n, last = len(ser), self.dur - (3.1 if z > 1.04 else 1.3)
+        t0 = [max(.6, self.cue(q.get("cue") or q["name"], .6 + (last - .6) * i / n)) for i, q in enumerate(ser)]
+        if sorted(t0) != t0:
+            raise StoryError(f"{s['id']}: list the series in the order they are named")
+        taken, sz = [], 54
+        for i, (q, r, d) in enumerate(zip(ser, runs, dense)):
+            col = q.get("color", cols[i])
+            dd = clamp((t0[i + 1] if i + 1 < n else last) - t0[i] - .25, .9, 4.6)
+            self.lines.append((M._pen(d, 8, col, (self.seed, i), U, dd), t0[i], dd, tuple(r[-1]), M.color(col)))
+            self.sfx(t0[i], "pen", dd, .9)
+            w, spot = Y.width(q["name"], self.th["num"], sz), None
+            for f in (.84, .76, .9, .68, .6, .5, .4, .3, .2):
+                cx = lerp(d[0][0], d[-1][0], f)
+                a, b = cx - w / 2 - 10, cx + w / 2 + 10
+                if b > W - SAFE - 40:
+                    continue
+                own = d[(d[:, 0] > a) & (d[:, 0] < b)][:, 1]
+                for up in (True, False):
+                    base = own.min() - 22 if up else own.max() + 22 + sz * .74
+                    top_, bot_ = base - sz * .78 - 8, base + 8
+                    hit = any(((o[:, 0] > a) & (o[:, 0] < b) & (o[:, 1] > top_) & (o[:, 1] < bot_)).any() for k, o in enumerate(dense) if k != i)
+                    hit |= any(a < z[2] and b > z[0] and top_ < z[3] and bot_ > z[1] for z in taken) or bot_ > self.bot - 12 or top_ < 150
+                    if not hit and not spot:
+                        spot = (cx - w / 2, base, f)
+                        taken.append((a, top_, b, bot_))
+            if not spot:
+                raise Y.FitError(f"{s['id']}: no free spot for the name {q['name']!r}")
+            self.labels.append((q["name"], spot[0], spot[1], sz, t0[i] + dd * spot[2], M.color(col)))
+        end, ends = self.lines[-1][1] + self.lines[-1][2], [l[3] for l in self.lines]
+        if end > self.dur - .5:
+            raise StoryError(f"{s['id']}: the scene is too short ({self.dur:.1f}s) to draw {n} lines; give it a longer line or 'dur'")
+        fx, fy = sum(p[0] for p in ends) / n, sum(p[1] for p in ends) / n
+        if s.get("ring"):
+            x = float(s["ring"]["x"])
+            pts = [(xs[x], py(float(dict((float(a), b) for a, b in q["data"])[x])) - OY) for q in ser]
+            fx, ys_ = pts[0][0], [p[1] for p in pts]
+            fy, at = sum(ys_) / n, max(end + .55, self.cue(s["ring"].get("cue"), 0) or 0)
+            m = max(26, (max(ys_) - min(ys_)) * .3)
+            self.marks.append((M.circle(fx - 34, min(ys_) - m, fx + 34, max(ys_) + m, seed=self.seed, col="black", wid=6), at))
+            self.sfx(at, "pen", .6, .9)
+        if z > 1.04:  # the end of the lines sits right of centre, the way there on the left; never past the paper
+            vw, vh = W / z, H / z
+            cx, cy = min(fx - vw * .16, W + 130 - vw / 2), min(fy + vh * .12, H - 150 - vh / 2)
+        else:
+            cx, cy = W / 2, H / 2
+        go = end - .35
+        self.cam = Camera(W, H, [(0, W / 2, H / 2, 1.0, 0), (go, W / 2, H / 2, 1.015, 0), (min(go + 1.0, self.dur - .3), cx, cy, max(z, 1.02), 0)], .004, seed=self.seed % 7)
+
     def draw(self, c, t):
         c.clear(skia.ColorBLACK)
         self.cam.apply(c, t)
@@ -180,7 +260,14 @@ class Chart(Scene):
         c.drawImageRect(self.img, skia.Rect.MakeWH(*self.pp), LINEAR)
         c.restore()
         q = step(t)
-        if self.kind == "line":
+        if self.lines:
+            for ln, at, dd, tip, col in self.lines:
+                if q >= at:
+                    ln.draw(c, prog(t, at, dd, "inout") * .4 + prog(t, at, dd, "linear") * .6)
+                k = prog(q, at + dd, .2, "back")
+                if k > 0:
+                    c.drawCircle(*tip, 11 * k, paint(col))
+        elif self.kind == "line":
             self.line.draw(c, prog(t, self.t0, self.draw_d, "inout") * .4 + prog(t, self.t0, self.draw_d, "linear") * .6)
         else:
             n = len(self.bars)
@@ -200,7 +287,7 @@ class Chart(Scene):
                 c.scale(lerp(1.15, 1, k), lerp(1.15, 1, k))
                 Y.draw_text(c, txt, 0, 0, self.th["num"], sz, paint(colr, .97))
                 c.restore()
-        if self.kind == "line":
+        if self.kind == "line" and not self.lines:
             k = prog(q, self.t0 + self.draw_d * self.hl / max(len(self.P) - 1, 1), .2, "back")
             if k > 0:
                 c.drawCircle(*self.P[self.hl], 11 * k, paint(M.color(self.th["pen"])))
