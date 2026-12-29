@@ -449,13 +449,13 @@ class Photos(Scene):
         self.tab = to_skia(T.table(int(W * 1.3), int(H * 1.35), s.get("table", "kraft" if self.th["name"] == "vox" else "night"), 3))
         n = len(ps)
         slots = {1: [(960, 520, 1080, -1.5)], 2: [(610, 510, 860, -3), (1320, 560, 860, 2.4)], 3: [(500, 470, 720, -4), (1420, 480, 720, 3), (960, 640, 760, -1)],
-                 4: [(520, 330, 620, -3), (1380, 320, 620, 2.4), (560, 760, 620, 2), (1400, 770, 620, -2.6)],
-                 5: [(420, 330, 560, -4), (1500, 320, 560, 3), (430, 780, 560, 2.5), (1500, 780, 560, -3), (960, 540, 680, -1)]}[n]
+                 4: [(530, 266, 604, -3), (1390, 260, 604, 2.4), (550, 716, 604, 2), (1400, 722, 604, -2.6)],
+                 5: [(420, 262, 560, -4), (1500, 256, 560, 3), (430, 712, 560, 2.5), (1500, 716, 560, -3), (960, 500, 680, -1)]}[n]
         self.items = []
         gap = min(1.0, (self.dur - 1.4) / max(n, 1))
         for i, (p, sl) in enumerate(zip(ps, slots)):
             x, y, w, r = p.get("x", sl[0]), p.get("y", sl[1]), p.get("w", sl[2]), p.get("rot", sl[3])
-            img = cover(self.pic(p)[..., :3], int((w - 44) * U), int((w - 44) * p.get("ratio", .68) * U), p.get("focus", (.5, .5)))
+            img = cover(self.pic(p)[..., :3], int((w - 44) * U), int((w - 44) * p.get("ratio", .68 if n < 4 else .6) * U), p.get("focus", (.5, .5)))
             img = self.print_photo(img, p.get("color", False), U, i)
             b, foot = int(22 * U), int((22 if not p.get("caption") else 74) * U)
             fh, fw = img.shape[0] + b + foot, img.shape[1] + 2 * b
