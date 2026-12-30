@@ -105,7 +105,7 @@ Lines under your text are filled with blurred print, so the page looks full with
 
 ## archive
 
-`image` or `video` (with `start`). `tone`: `bw`, `sepia`, `color`. `push` (zoom over the shot, 1.07), `to` (point it drifts towards), `ratio` (1.37), `height`, `crop`, `focus`. Works with any video file on disk.
+`image` or `video` (with `start`). `tone`: `bw`, `sepia`, `color`. `push` (zoom over the shot, 1.07), `to` (point it drifts towards), `ratio` (1.37), `height`, `crop`, `focus`. Works with any video file on disk; `crop` and `focus` apply to video too. Get real film with `vox fetch search "..." --video` (see SKILL.md). Trim black borders and station marks with `crop`, and use `"tone": "color"` for colour film.
 
 ## parallax
 

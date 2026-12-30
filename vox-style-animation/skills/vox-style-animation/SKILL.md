@@ -55,6 +55,9 @@ Rhythm matters as much as choice. Never run the same scene type three times in a
 This style looks like evidence, so the content has to be true.
 
 - Find pictures with `$VOX fetch search "..." --from loc` (Library of Congress) or `--from commons` (Wikimedia Commons), download with `$VOX fetch get <page> img/name.jpg`. Credits are kept in `img/credits.json`. Check the date and the licence it prints, and look at the picture: a search hit is not proof that it shows what the script says. Pictures the user supplies come first.
+- More places to look: `--from kahn` (colour photographs of 1909 to 1931 from some fifty countries, search in French), `--from europeana` (museums of Europe).
+- **Real film**: `$VOX fetch search "..." --video --from commons`, `archive` (Internet Archive) or `europeana`. Then `$VOX fetch look <id> sheet.jpg` draws a contact sheet with the time under every frame, and `$VOX fetch get <id> img/name.mp4 --start 72 --length 8` cuts the piece and keeps the credit. Use it in an `archive` scene. The tool stops at film that is not clearly free. Pass `--ok "reason"` only when you know who made it and why it may be used, never just to get past the stop; if it needs a permission, tell the user whom to ask.
+- For anything about Mongolia read `references/mongolia.md` first: checked film and photographs with their ids, and whom to ask for the rest.
 - Wikimedia refuses most requests for original files, so the tool takes its standard sizes. It also allows few requests a minute and may ask for a wait of up to three minutes; the tool waits. Do one download at a time, in the background, while you write the storyboard. If a web search tool is available, use it to find exact file names first.
 - `$VOX pick img/name.jpg grid.jpg` draws a 0 to 1 grid over a picture so you can read off `crop`, `cut`, `focus` and `box` values. Crop scan borders and handwritten numbers away.
 - **Never fake a record.** `document` and `newspaper` pages you typeset must be readable as recreations: quote exactly, name the source, keep the neutral masthead, and write "Transcript excerpt" or "Recreated page" where the real thing would carry a seal or a logo. To show the real page, use the scan or PDF itself (`image` or `pdf`).
@@ -90,4 +93,5 @@ When the user says EZ, or the script is for EZ Эдийн Засаг, set `"them
 - `references/scenes.md`: every scene type with all fields and a sample. Read it before writing a storyboard.
 - `references/style.md`: how the look is built, what each of the ten techniques is for, and which setting to touch when something looks wrong.
 - `references/ez-look.md`: the EZ theme and its banned list.
+- `references/mongolia.md`: where to get real film and photographs of Mongolia, what is free and what needs permission.
 - `examples/dollar/`: a complete one-minute film with its pictures and sources.

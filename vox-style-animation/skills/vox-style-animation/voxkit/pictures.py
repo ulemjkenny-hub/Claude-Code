@@ -310,7 +310,7 @@ class Archive(Scene):
         self.frames, self.vid = [], None
         if s.get("video"):
             self.vid = self._decode(self.show["dir"] / s["video"], float(s.get("start", 0)))
-            first = load_image(self.vid[0])
+            first = self._shot(0)
         else:
             first = self.pic(s)[..., :3]
             self.still = to_skia(self.grade(cover(first, int(self.fw * U), int(self.fh * U), s.get("focus", (.5, .5)))))
@@ -323,6 +323,12 @@ class Archive(Scene):
         f0, f1 = s.get("focus", (.5, .5)), s.get("to", None)
         self.pushz = float(s.get("push", 1.07))
         self.to = f1
+
+    def _shot(self, i):
+        a = load_image(self.vid[min(i, len(self.vid) - 1)])
+        x0, y0, x1, y1 = self.s.get("crop", (0, 0, 1, 1))
+        h, w = a.shape[:2]
+        return a[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
 
     def _decode(self, path, start):
         d = CACHE / "film" / hashlib.md5(repr((str(path.resolve()), path.stat().st_mtime, start, self.dur, self.RATE)).encode()).hexdigest()
@@ -352,7 +358,7 @@ class Archive(Scene):
         jx = 2.6 * math.sin(tt * 2.3) + r.normal(0, 1.1)  # weave plus jitter: it never lands on the same spot
         jy = 2.0 * math.sin(tt * 3.1 + 1) + r.normal(0, 1.4) + (9 if r.random() < .012 else 0)
         R = skia.Rect.MakeXYWH((W - self.fw) / 2, (H - self.fh) / 2, self.fw, self.fh)
-        im = self.still if self.vid is None else to_skia(self.grade(cover(load_image(self.vid[min(n, len(self.vid) - 1)]), int(self.fw), int(self.fh))))
+        im = self.still if self.vid is None else to_skia(self.grade(cover(self._shot(n), int(self.fw), int(self.fh), self.s.get("focus", (.5, .5)))))
         k = t / self.dur
         z = lerp(1.05, self.pushz + .05, k)
         dx, dy = 0, 0
