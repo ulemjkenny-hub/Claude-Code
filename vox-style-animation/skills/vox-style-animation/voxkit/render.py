@@ -30,7 +30,7 @@ KEYS = {
     "photos": {"photos", "table"},
     "chapter": {"number", "title", "steps", "active"},
     "collage": {"style", "image", "cut", "crop", "back", "back_cut", "back_crop", "sky", "sky_crop", "title", "title_y", "title_size", "title_color", "sink", "color", "tint", "focus", "ground", "pieces", "subject_w", "subject_h", "subject_x"},
-    "archive": {"image", "video", "start", "tone", "ratio", "height", "push", "to", "focus", "crop"},
+    "archive": {"image", "video", "start", "speed", "cuts", "tone", "ratio", "height", "push", "to", "focus", "crop"},
     "parallax": {"image", "cut", "crop", "layers", "title", "title_x", "title_y", "title_size", "title_color", "screen", "move", "tone", "focus"},
     "map": {"center", "span_km", "to", "highlight", "labels", "arrows", "pins", "clouds", "look", "tilt", "turn", "path", "routes", "overlays", "title"},
     "board": {"wall", "title", "items", "links", "path", "tilt", "turn", "frame"},

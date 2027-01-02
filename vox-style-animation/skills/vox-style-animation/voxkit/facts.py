@@ -241,15 +241,24 @@ class Count(Scene):
                 g["y"], g["x"], g["w"] = top + step_ * (i + .5), 150, W - 300
                 self.sfx(g["at"], "riser" if n == 1 else "tick", g["d"], .4)
                 self.sfx(g["at"] + g["d"] - .03, "stamp", .3, .9)
-        for g in self.g:  # label under its number
+        for g in self.g:
+            while Y.width(self.f(g["v"]), self.th["title"], g["size"]) > g["w"]:
+                g["size"] *= .96
+            nw_ = Y.width(self.f(g["v"]), self.th["title"], g["size"]) + 26
+            ls = clamp(g["size"] * .62, 40, 54)
+            if iconic and n >= 3 and Y.width(g["lab"], self.th["body"], ls) <= g["w"] - nw_:  # many rows: the name stands beside its number, large enough for a phone
+                g["by"], g["lay"] = g["y"] + g["size"] * .38, Y.Layout()
+                g["lay"].para(g["lab"], g["x"] + nw_ + OX, g["by"] - ls + OY, g["w"] - nw_ + 40, self.th["body"], ls, "#1b1a18", 1.0)
+                g["clip"] = (g["x"] + nw_ - 8, g["by"] - ls * 1.3, g["w"] - nw_ + 20, ls * 1.9)
+                continue
+            # label under its number
             sz, ln = Y.fit(g["lab"], self.th["body"], g["w"], 120, min(42, g["size"] * .40) if iconic else clamp(g["size"] * .26, 44, 64), 24, 1.15)
             low = 46 if s.get("circle") else 20
             hh = g["size"] * .76 + low - 6 + len(ln) * sz * 1.15
             g["by"] = g["y"] - hh / 2 + g["size"] * .76
             g["lay"] = Y.Layout()
             g["lay"].para(g["lab"], g["x"] + OX, g["by"] + low + OY, g["w"], self.th["body"], sz, "#1b1a18", 1.15)
-            while Y.width(self.f(g["v"]), self.th["title"], g["size"]) > g["w"]:
-                g["size"] *= .96
+            g["clip"] = (0, g["by"] + 8, g["x"] + g["w"] + 10, low + len(ln) * sz * 1.25)
         self.blank = to_skia(Y.print_layout(L, base, U, self.seed))
         allL = Y.Layout(L.words + [w for g in self.g for w in g["lay"].words], L.rules)
         self.full = to_skia(Y.print_layout(allL, base, U, self.seed))
@@ -275,7 +284,8 @@ class Count(Scene):
             if q < g["at"] - 1e-6:
                 continue
             c.save()
-            c.clipRect(skia.Rect.MakeXYWH(0, g["by"] + 8, g["x"] + g["w"] * clamp((q - g["at"]) / .35) + 10, 220))
+            x, y, w, h = g["clip"]
+            c.clipRect(skia.Rect.MakeXYWH(x, y, w * clamp((q - g["at"]) / .35), h))
             c.drawImageRect(self.full, R, LINEAR)
             c.restore()
             for im, x, y, rot, part, at in g["ic"]:

@@ -105,7 +105,7 @@ Lines under your text are filled with blurred print, so the page looks full with
 
 ## archive
 
-`image` or `video` (with `start`). `tone`: `bw`, `sepia`, `color`, or `tv`, a tube set playing tape, for roughly 1960 to 2005. `push` (zoom over the shot, 1.07), `to` (point it drifts towards), `ratio` (1.37), `height`, `crop`, `focus`. Works with any video file on disk; `crop` and `focus` apply to video too. Get real film with `vox fetch search "..." --video` (see SKILL.md). Trim black borders and station marks with `crop`, and use `"tone": "color"` for colour film.
+`image` or `video` (with `start`, in seconds, and `speed`, 1 as shot, 0.8 a little slower). A clip that changes shot inside the scene is refused with the exact second, so nothing unchosen slips in; `cuts: true` allows it. `tone`: `bw`, `sepia`, `color`, or `tv`, a tube set playing tape, for roughly 1960 to 2005. `push` (zoom over the shot, 1.07), `to` (point it drifts towards), `ratio` (1.37), `height`, `crop`, `focus`. Works with any video file on disk; `crop` and `focus` apply to video too. Get real film with `vox fetch search "..." --video` (see SKILL.md). Trim black borders and station marks with `crop`, and use `"tone": "color"` for colour film.
 
 ## parallax
 

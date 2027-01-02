@@ -401,7 +401,7 @@ class Ride(Camera):
         k = ease("inout", (t - self.end + .15) / 1.15)
         a = ease("out", t / .9)
         z = math.exp(lerp(math.log(lerp(self.z * .86, self.z, a)), 0, k))
-        x, y = max(x + W * .06 / z, W / 2 / z - 130), min(y - H * .02 / z, H + 90 - H / 2 / z)  # never past the paper
+        x, y = clamp(x + W * .06 / z, W / 2 / z - 110, W + 110 - W / 2 / z), min(y - H * .02 / z, H + 90 - H / 2 / z)  # never past the paper
         return lerp(x, W / 2, k), lerp(y, H / 2, k), z, 0
 
     def tag(self, c, t, q):
@@ -414,8 +414,7 @@ class Ride(Camera):
         a, b = self.c.tags[clamp(i, 0, len(self.c.tags) - 1)]
         f, g = self.c.th["num"], "sans-sb"
         w = max(Y.width(b, f, 34), Y.width(a, g, 17))
-        up = i + 1 < len(self.pts) and self.pts[i + 1][1] < self.pts[i][1]
-        bx, by = x - w - 46 if up else x + 22, y - 74
+        bx, by = x + 24, y - 52  # always ahead of the tip: there is no line there yet
         r = skia.Rect.MakeXYWH(bx, by, w + 24, 64)
         sh = paint("#000000", .4 * al)
         sh.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 4))

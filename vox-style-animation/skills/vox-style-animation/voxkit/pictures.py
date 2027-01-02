@@ -313,7 +313,9 @@ class Archive(Scene):
         U = 1.6
         self.frames, self.vid = [], None
         if s.get("video"):
-            self.vid = self._decode(self.show["dir"] / s["video"], float(s.get("start", 0)))
+            self.vid = self._decode(self.show["dir"] / s["video"], float(s.get("start", 0)), float(s.get("speed", 1)))
+            if not s.get("cuts"):
+                self._one_shot(float(s.get("start", 0)), float(s.get("speed", 1)))
             first = self._shot(0)
         else:
             first = self.pic(s)[..., :3]
@@ -334,12 +336,25 @@ class Archive(Scene):
         h, w = a.shape[:2]
         return a[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
 
-    def _decode(self, path, start):
-        d = CACHE / "film" / hashlib.md5(repr((str(path.resolve()), path.stat().st_mtime, start, self.dur, self.RATE)).encode()).hexdigest()
+    def _one_shot(self, start, speed):
+        """A clip that changes shot halfway shows something nobody chose: find the change and say where it is."""
+        g = [cv2.resize(cv2.imread(str(f), cv2.IMREAD_REDUCED_GRAYSCALE_8), (64, 36), interpolation=cv2.INTER_AREA).astype(np.float32) for f in self.vid[:int(self.dur * self.RATE) + 1]]
+        g = [a - a.mean() for a in g]  # a flickering lamp is not a new shot
+        d = np.array([np.abs(a - b).mean() for a, b in zip(g, g[1:])] or [0])
+        for i, v in enumerate(d):
+            near = np.median(np.concatenate([d[max(0, i - 8):i], d[i + 1:i + 9]])) if len(d) > 2 else v
+            if v > 24 and v > 3.5 * near and np.abs(g[max(i - 1, 0)] - g[min(i + 3, len(g) - 1)]).mean() > 20:
+                at = (i + 1) / self.RATE
+                raise StoryError(f"{self.s['id']}: the film changes to another shot {at:.1f}s into the scene ({start + at * speed:.2f}s in the file). Move 'start', shorten 'dur', slow it with 'speed', or write \"cuts\": true if you want both shots")
+
+    def _decode(self, path, start, speed=1.0):
+        if not .25 <= speed <= 4:
+            raise StoryError(f"{self.s['id']}: speed {speed} is outside 0.25 to 4")
+        d = CACHE / "film" / hashlib.md5(repr((str(path.resolve()), path.stat().st_mtime, start, self.dur, self.RATE) + ((speed,) if speed != 1 else ())).encode()).hexdigest()
         n = int(self.dur * self.RATE) + 2
         if len(list(d.glob("*.jpg"))) < n - 3:
             d.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-i", str(path), "-t", str(n / self.RATE), "-vf", f"fps={self.RATE},scale=1500:-2", "-q:v", "3", str(d / "%05d.jpg")], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-i", str(path), "-t", str(n / self.RATE * speed), "-vf", (f"setpts=PTS/{speed}," if speed != 1 else "") + f"fps={self.RATE},scale=1500:-2", "-q:v", "3", str(d / "%05d.jpg")], check=True)
         fs = sorted(d.glob("*.jpg"))
         if not fs:
             raise StoryError(f"no frames in {path} after {start}s")
