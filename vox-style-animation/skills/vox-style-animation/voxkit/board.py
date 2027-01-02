@@ -192,11 +192,12 @@ class Board(Scene):
             a, x, y = math.radians(o["rot"]), o["w"] / 2, o["h"] / 2
             for u, v in ((-x, -y), (x, -y), (-x, y + (o["tag"][2] * .7 if o["tag"] else 0)), (x, y + (o["tag"][2] * .7 if o["tag"] else 0))):
                 g.append((o["x"] + u * math.cos(a) - v * math.sin(a), o["y"] + u * math.sin(a) + v * math.cos(a)))
+        hh = .83 if self.s.get("source") else .88  # the source line keeps its strip at the foot
         for _ in range(6):
             q, _k = Drone(W, H, [Stop(0, st.x, st.y, st.z, st.tilt, st.turn)], 0, 0, self.seed % 7).project(0, g)
             lo, hi = q.min(0), q.max(0)
-            st.z = clamp(st.z * min(W * .88 / (hi[0] - lo[0]), H * .88 / (hi[1] - lo[1])), .4, 1.3)
-            dx, dy, a = (lo[0] + hi[0] - W) / 2 / st.z, (lo[1] + hi[1] - H * .99) / 2 / st.z, math.radians(-st.turn)
+            st.z = clamp(st.z * min(W * .88 / (hi[0] - lo[0]), H * hh / (hi[1] - lo[1])), .4, 1.3)
+            dx, dy, a = (lo[0] + hi[0] - W) / 2 / st.z, (lo[1] + hi[1] - H * (hh + .11)) / 2 / st.z, math.radians(-st.turn)
             st.x, st.y = st.x + dx * math.cos(a) - dy * math.sin(a), st.y + dx * math.sin(a) + dy * math.cos(a)
         st.z /= 1 + self.drift * until  # the camera creeps in while it waits; the edges must still be there at the end
 
@@ -225,6 +226,9 @@ class Board(Scene):
         st[0].item = None
         ends = [q.t for q in st[1:]] + [self.dur]
         self._whole(st[0], ends[0])
+        if not n:  # no stops: a slow step closer, and the wall still fits at the end
+            self._whole(st[1], self.dur)
+            st[0].z *= .93
         for p, q, end in zip(self.path_, st[1:], ends[1:]):
             if not {"item", "x", "y", "zoom"} & set(p):
                 self._whole(q, end)
