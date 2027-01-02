@@ -19,7 +19,7 @@ import numpy as np
 import soundfile as sf
 from . import sfx
 from .stage import FPS, H, W, StoryError
-from .theme import THEMES
+from .theme import PAIRED, THEMES
 from .timing import lang, scene_seconds
 
 COMMON = {"id", "type", "say", "dur", "lead", "pace", "in", "out", "dir", "label", "source", "seed", "focus_hunt"}
@@ -32,33 +32,50 @@ KEYS = {
     "collage": {"style", "image", "cut", "crop", "back", "back_cut", "back_crop", "sky", "sky_crop", "title", "title_y", "title_size", "title_color", "sink", "color", "tint", "focus", "ground", "pieces", "subject_w", "subject_h", "subject_x"},
     "archive": {"image", "video", "start", "tone", "ratio", "height", "push", "to", "focus", "crop"},
     "parallax": {"image", "cut", "crop", "layers", "title", "title_x", "title_y", "title_size", "title_color", "screen", "move", "tone", "focus"},
-    "map": {"center", "span_km", "to", "highlight", "labels", "arrows", "pins", "clouds"},
-    "chart": {"kind", "title", "sub", "data", "prefix", "suffix", "decimals", "highlight", "note", "y0", "paper", "first", "series", "ring", "push"},
+    "map": {"center", "span_km", "to", "highlight", "labels", "arrows", "pins", "clouds", "look", "tilt", "turn", "path", "routes", "overlays", "title"},
+    "board": {"wall", "title", "items", "links", "path", "tilt", "turn", "frame"},
+    "detail": {"image", "crop", "pdf", "page", "points", "color", "border", "table", "tilt", "turn", "spot", "back", "title"},
+    "timeline": {"events", "scale", "title", "sub", "paper", "tilt", "zoom"},
+    "count": {"title", "sub", "icon", "per", "unit", "groups", "prefix", "suffix", "decimals", "paper", "circle"},
+    "compare": {"left", "right", "mode", "slow", "stop"},
+    "quote": {"text", "name", "role", "image", "crop", "cut", "cutout", "color", "focus", "marks", "paper", "size", "measure", "push", "reveal"},
+    "chart": {"kind", "title", "sub", "data", "prefix", "suffix", "decimals", "highlight", "note", "y0", "paper", "first", "series", "ring", "push", "follow", "band", "bench"},
     "screen": {"site", "section", "title", "byline", "body", "photo", "photo_crop", "image", "crop", "marks"},
 }
 LIST_KEYS = {
     "marks": {"kind", "on", "box", "cue", "at", "color", "wid", "low", "double", "bend", "head", "from", "len", "zoom", "stay"},
     "photos": {"image", "crop", "caption", "x", "y", "w", "rot", "focus", "ratio", "color", "at", "cue"},
     "layers": {"image", "depth", "x", "y", "w", "cut", "crop"},
-    "highlight": {"iso", "color", "label", "label_at", "label_w", "at", "cue"},
-    "labels": {"text", "lon", "lat", "kind", "size", "at"},
+    "highlight": {"iso", "color", "label", "label_at", "label_w", "at", "cue", "style", "grow", "lift", "until", "keep", "dur"},
+    "labels": {"text", "lon", "lat", "kind", "size", "at", "cue", "until"},
     "arrows": {"from", "to", "at", "cue", "color", "bend"},
-    "pins": {"lon", "lat", "label", "at", "cue", "side"},
+    "pins": {"lon", "lat", "label", "at", "cue", "side", "until", "color"},
+    "path": {"lon", "lat", "zoom", "tilt", "turn", "cue", "at", "dur", "route"},
+    "routes": {"points", "icon", "color", "arc", "dash", "cue", "at", "dur", "label", "until"},
+    "overlays": {"image", "crop", "points", "cue", "at", "until", "alpha", "dur"},
     "series": {"name", "data", "color", "cue"},
+    "items": {"kind", "image", "crop", "x", "y", "w", "rot", "ratio", "focus", "color", "caption", "name", "role", "org", "title", "headline", "meta", "body", "text", "mark", "xerox", "fix", "at", "cue"},
+    "links": {"from", "to", "at", "cue"},
+    "points": {"x", "y", "r", "label", "role", "ring", "zoom", "tilt", "turn", "side", "color", "at", "cue", "dur"},
+    "events": {"when", "x", "text", "image", "crop", "focus", "color", "name", "role", "at", "cue", "dur"},
+    "groups": {"value", "label", "color", "icon", "from", "at", "cue"},
 }
-NEEDS = {"headline": ["text"], "newspaper": ["headline"], "photos": ["photos"], "chapter": ["title"], "map": ["center", "span_km"], "chart": ["title", "source"], "collage": ["image"]}
+BOARD_PATH = {"item", "x", "y", "zoom", "tilt", "turn", "at", "cue", "dur"}
+NEEDS = {"headline": ["text"], "newspaper": ["headline"], "photos": ["photos"], "chapter": ["title"], "map": ["center", "span_km"], "chart": ["title", "source"], "collage": ["image"], "board": ["items"], "detail": ["points"], "timeline": ["events"], "count": ["groups"], "compare": ["left", "right"], "quote": ["text"]}
 
 
 def classes():
-    from . import chart, maps, pages, pictures, screen
+    from . import board, chart, facts, flight, pages, pictures, screen
     return {"headline": pages.Headline, "document": pages.Document, "newspaper": pages.Newspaper, "photos": pages.Photos, "chapter": pages.Chapter,
-            "collage": pictures.Collage, "archive": pictures.Archive, "parallax": pictures.Parallax, "map": maps.Map, "chart": chart.Chart, "screen": screen.Screen}
+            "collage": pictures.Collage, "archive": pictures.Archive, "parallax": pictures.Parallax, "map": flight.pick, "chart": chart.Chart, "screen": screen.Screen,
+            "board": board.Board, "detail": board.Detail,
+            "timeline": facts.Timeline, "count": facts.Count, "compare": facts.Compare, "quote": facts.Quote}
 
 
 def load(path):
     path = Path(path).resolve()
     show = json.loads(path.read_text(encoding="utf-8"))
-    bad = set(show) - {"title", "theme", "lang", "sound", "scenes"}
+    bad = set(show) - {"title", "theme", "lang", "sound", "scenes", "art"}
     if bad:
         raise StoryError(f"unknown storyboard keys: {sorted(bad)}")
     show.setdefault("theme", "vox")
@@ -82,6 +99,7 @@ def load(path):
             if k not in s:
                 raise StoryError(f"{n}: '{k}' is missing")
         for k, ok in LIST_KEYS.items():
+            ok = BOARD_PATH if (s["type"], k) == ("board", "path") else ok
             if isinstance(s.get(k), list):
                 for d in s[k]:
                     bad = set(d) - ok
@@ -89,12 +107,12 @@ def load(path):
                         raise StoryError(f"{n}: unknown keys {sorted(bad)} in {k}; allowed: {sorted(ok)}")
     sc = show["scenes"]
     for a, b in zip(sc, sc[1:]):  # a transition has two halves; the second one must answer the first
-        if a.get("out", "cut") in ("speed", "clouds") and b.get("in", "cut") != a["out"]:
+        if a.get("out", "cut") in PAIRED and b.get("in", "cut") != a["out"]:
             if "in" in b:
                 raise StoryError(f"{a['id']} goes out with '{a['out']}' but {b['id']} comes in with '{b['in']}': give both the same transition")
             b["in"] = a["out"]
             b.setdefault("dir", a.get("dir", "left"))
-        if b.get("in", "cut") in ("speed", "clouds") and a.get("out", "cut") != b["in"]:
+        if b.get("in", "cut") in PAIRED and a.get("out", "cut") != b["in"]:
             raise StoryError(f"{b['id']} comes in with '{b['in']}' but {a['id']} goes out with '{a.get('out', 'cut')}': set \"out\": \"{b['in']}\" on {a['id']}")
     return show
 

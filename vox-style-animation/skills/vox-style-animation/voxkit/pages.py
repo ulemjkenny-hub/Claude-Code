@@ -42,7 +42,7 @@ class Sheet:
         c.drawImageRect(self.img, skia.Rect.MakeLTRB(-margin, -margin, self.w + margin, self.h + margin), LINEAR)
 
 
-def greek(lay_w, text_h, size, seed, unit, mn=False, lead=1.28):
+def greek(lay_w, text_h, size, seed, unit, mn=False, lead=1.28, face="serif"):
     """Out-of-focus body copy. It reads as print from afar and never pretends to be a quote."""
     ab = "аэоөуүинлгхрсдтбмшйчзяе" if mn else "etaoinshrdlucmfwypvbgk"
     r = T.rng("greek", seed)
@@ -55,7 +55,7 @@ def greek(lay_w, text_h, size, seed, unit, mn=False, lead=1.28):
             x, end = (size if r.random() < .16 else 0), lay_w * (1 if r.random() < .84 else r.uniform(.3, .8))
             while x < end:
                 w = "".join(ab[int(i)] for i in r.integers(0, len(ab), r.integers(2, 10)))
-                x += Y.draw_text(c, w, x, y, "serif", size, p) + size * .3 if x + size * len(w) * .46 < end + size else 1e4
+                x += Y.draw_text(c, w, x, y, face, size, p) + size * .3 if x + size * len(w) * .46 < end + size else 1e4
             y += size * lead
     m = render_rgba(int(lay_w * unit), int(text_h * unit), d)[..., 3]
     return cv2.GaussianBlur(m, (0, 0), size * .16 * unit) * .95
@@ -324,14 +324,15 @@ class Newspaper(PageScene):
 class Headline(Scene):
     """The claim in print, words landing as they are spoken. spec: text, sub, kicker, marks, paper, reveal."""
     corner, U = .55, 2.0
+    left, measure, big, edge = 210, 1500, 168, 1e9
 
     def build(self):
         s, U, ez = self.s, self.U, self.th["name"] == "ez"
         OX, OY = 200, 130  # plate overscan
         pw, ph = W + 2 * OX, H + 2 * OY
         L = Y.Layout()
-        x, mw = 210, s.get("measure", 1500)
-        big = s.get("size", 168)
+        x, mw = self.left, s.get("measure", self.measure)
+        big = s.get("size", self.big)
         size, lines = Y.fit(s["text"], self.th["head"], mw, 560, big, 64, 1.08)
         hh = len(lines) * size * 1.08
         subl = Y.wrap(s["sub"], self.th["body"], 46, 1180) if s.get("sub") else []
@@ -383,7 +384,7 @@ class Headline(Scene):
         elif b:
             t0 = self.marks[0][1]
             cx, cy, _ = self.frame_box(b)
-            tx0, tx1 = min(q.x for q in L.words), max(q.x + q.w for q in L.words)
+            tx0, tx1 = min([self.edge] + [q.x for q in L.words]), max(q.x + q.w for q in L.words)
             ty0, ty1 = min(q.y - q.size * .8 for q in L.words), max(q.y + q.size * .25 for q in L.words)
             m = 112  # the camera leans towards the marked words, but every word stays in the frame
             z = max(1.0, min(z1 + .09, (W - 2 * m) / (tx1 - tx0), (H - 2 * m) / (ty1 - ty0)))

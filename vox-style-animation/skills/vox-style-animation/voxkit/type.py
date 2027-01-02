@@ -14,7 +14,7 @@ FONTS = {
     "serif-bi": "Serif-BoldItalic", "serif-i": "Serif-Italic", "serif": "Serif-Regular", "serif-b": "Serif-Bold",
     "cond": "Condensed-Bold", "cond-m": "Condensed-Medium", "sans-blk": "Sans-Black", "sans-b": "Sans-Bold",
     "sans-sb": "Sans-SemiBold", "sans": "Sans-Regular", "black": "Blackletter", "mast": "Masthead",
-    "type": "Typewriter", "hand": "Hand", "ez-blk": "EZ-Black", "ez-m": "EZ-Medium",
+    "type": "Typewriter", "hand": "Hand", "icon": "Icons", "ez-blk": "EZ-Black", "ez-m": "EZ-Medium",
 }
 
 

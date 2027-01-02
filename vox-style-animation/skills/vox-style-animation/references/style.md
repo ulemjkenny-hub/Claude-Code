@@ -15,6 +15,12 @@ The style was studied from a tutorial on Vox and Netflix documentary graphics. T
 9. **Parallax and transitions.** Layers at different depths. A speed cut leaves at top speed and the next shot picks up the same speed and direction. Clouds cover the frame completely before the picture changes.
 10. **Map.** Dark ground, real relief, one strong colour, thin pale borders, condensed capitals for the main country and italics for the rest, clouds that part as the camera comes down.
 
+11. **The flown map.** Camera keys for longitude, latitude, zoom, tilt and turn; the turn starts and ends late, so the shot is still orbiting when it arrives. Far ground goes hazy. Names, pins and routes stand on the ground and lean with it; the country's colour gives way as the camera dives in.
+12. **The wall.** Photocopied black edges, typed strips, name tags (name in capitals, role in italics), thin viewfinder corners round the thing being looked at, everything else dimmed.
+13. **Old maps.** Fitted to the real ground by places found on both, torn at the edge, then lifted away.
+14. **Tape on a tube set.** Lines that will not hold still, colour that lags, noise at the foot of the picture. For about 1960 to 2005; before that it is film.
+15. **Paper and fire.** A torn sheet pulled across by hand, or a burn-out in orange light, covers the frame completely before the picture changes.
+
 Hand-made things move twelve times a second; only the camera is smooth. That contrast is a large part of the style.
 
 ## When something looks wrong
@@ -30,9 +36,14 @@ Hand-made things move twelve times a second; only the camera is smooth. That con
 | map label off screen | `label_at` near the place the camera ends |
 | a mark comes too early or late | `cue` with the words it belongs to, or `at` |
 | arrangement is unlucky | another `seed` |
+| the flight starts before the words | `at` is the arrival; make it later or `dur` shorter |
+| the old map sits crooked | more points, six to twelve, spread to all sides; use towns and lake corners, not borders |
+| the map is a blur of relief at the end | less `zoom`, or a `look` with towns (`night`) |
+| the wall looks like a film cliché | fewer `links`, `wall: "felt"`, `strip` and `xerox` in place of pins |
+| icons too small to read | larger `per`, or fewer groups |
 | scene feels empty | raise `size`, or join it with the next beat |
 | scene feels rushed | split the sentence or set `pace` 0.9 |
 
 ## Changing the engine
 
-Each look lives in one place under `voxkit/`: `type.py` (`printed` is the ink), `marks.py`, `textures.py`, `theme.py` (colours and type), `stage.py` (camera, transitions, lens), then `pages.py`, `pictures.py`, `maps.py`, `chart.py`, `screen.py` for the scenes. Baked textures are kept in `~/.cache/voxkit/bake`; change the key string in the `cached((...))` call when you change what a texture looks like. A new scene is a class with `build` and `draw`, registered in `render.py` (`classes` and `KEYS`).
+Each look lives in one place under `voxkit/`: `type.py` (`printed` is the ink), `marks.py`, `textures.py`, `theme.py` (colours and type), `stage.py` (camera, transitions, lens), `camera.py` (flights and orbits), `icons.py`, then `pages.py`, `pictures.py`, `maps.py`, `flight.py` (flown maps), `board.py`, `facts.py` (timeline, count, compare, quote), `chart.py`, `screen.py` for the scenes. Baked textures are kept in `~/.cache/voxkit/bake`; change the key string in the `cached((...))` call when you change what a texture looks like. A new scene is a class with `build` and `draw`, registered in `render.py` (`classes` and `KEYS`).

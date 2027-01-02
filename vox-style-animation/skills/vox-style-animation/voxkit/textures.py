@@ -241,7 +241,7 @@ def vignette(w, h, strength=.55, inner=.45, power=2.2):
 
 
 def table(w, h, kind="grid", seed=0):
-    """What the paper lies on: 'grid' (cutting-mat grid on grey), 'cork', 'desk' (dark), or any paper kind."""
+    """What the paper lies on: 'grid' (cutting-mat grid on grey), 'cork', 'felt' (grey-green board), 'cloth' (black), 'desk' (dark), or any paper kind."""
     def make():
         if kind == "grid":
             img = paper(w, h, "white", seed + 11, show_through=False) * np.array([.80, .83, .80], np.float32)
@@ -264,6 +264,15 @@ def table(w, h, kind="grid", seed=0):
             img = np.array([.72, .53, .34], np.float32) * (.72 + .55 * n)[..., None]
             sp = smooth(noise(w, h, 13, (seed, 2), 1), .78, .86)
             return img * (1 - sp * .5)[..., None]
+        if kind in ("felt", "cloth"):  # the grey-green board of a reading room, or black backing cloth
+            yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+            j = noise(w, h, 7, (seed, 1), 2) - .5
+            wv = np.sin(xx * 2.1 + j * 3) * .5 + np.sin(yy * 2.1 + j * 3) * .5
+            n = noise(w, h, 300, (seed, 2), 4)
+            base = np.array([.235, .262, .245] if kind == "felt" else [.085, .085, .09], np.float32)
+            img = base * (.78 + .44 * n + .07 * wv + .22 * j)[..., None]
+            fb = fibres(w, h, int(w * h / 5200), (seed, 3), 20, .7)
+            return img + (fb * .10 + grain(w, h, seed, .5) * .012)[..., None]
         if kind == "desk":
             n = noise(w, h, 60, (seed, 1), 5, stretch=(9, .35))
             return np.array([.15, .125, .11], np.float32) * (.6 + .8 * n)[..., None] + grain(w, h, seed, .6)[..., None] * .008

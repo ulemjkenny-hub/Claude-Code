@@ -1,5 +1,5 @@
 {
   "name": "vox-style-animation",
-  "version": "1.2.0",
-  "description": "Turns a script into Vox-style documentary animation: paper headlines, highlighted documents, newspapers, terrain maps, hand-drawn charts, cut-out collages, archive film and parallax, with sound effects. One full video plus one clip per scene. Includes an EZ look."
+  "version": "2.0.0",
+  "description": "Turns a script into documentary animation in the style of Johnny Harris and Vox: maps the camera flies over and orbits, old maps on real terrain, investigation boards, marked documents, newspapers, timelines, icon counts, then and now, quotes, hand-drawn charts, collages, archive film and parallax, with sound effects. One full video plus one clip per scene. Includes an EZ look."
 }

@@ -16,7 +16,8 @@ def fmt(v, dec, mn):
 
 
 class Chart(Scene):
-    """spec: kind 'line'|'bar', title, unit (prefix/suffix), data [[x, y], ...] or series [{name, data, color, cue}], source (required), highlight x, note {x, text}, ring {x, cue}, y0."""
+    """spec: kind 'line'|'bar', title, unit (prefix/suffix), data [[x, y], ...] or series [{name, data, color, cue}], source (required), highlight x, note {x, text}, ring {x, cue}, y0,
+    follow true (the camera rides the line, then shows the whole), band {from, to, label, cue} (a shaded period), bench {y, label, cue} (a line to beat)."""
     corner, U = .55, 2.0
 
     def build(self):
@@ -101,9 +102,16 @@ class Chart(Scene):
         P = [(x - OX, py(v) - OY) for x, (_, v) in zip(px, data)]
         self.P, self.kind, self.bot = P, kind, bot - OY
         self.note, self.labels, self.lines = None, [], []
+        self.extra, self.xy_ = [], (x0 - OX, x1 - OX, top - OY, bot - OY)
+        end_ = self._band_bench(s, P, py, OY)
         if ser:
+            if s.get("follow"):
+                raise StoryError(f"{s['id']}: 'follow' rides one line; with 'series' use 'push'")
             return self._series(ser, P, py, OY)
         t0, self.draw_d = .7, clamp(self.dur * .42, 1.2, 3.4)
+        fol = s.get("follow") and kind == "line"
+        if fol:
+            t0, self.draw_d = .8, max(clamp(self.dur * .55, 2.4, 7.0), 2.4)
         self.t0 = t0
         hl = str(s["highlight"]) if s.get("highlight") is not None else None
         if hl and hl not in [q for q, _ in data]:
@@ -193,6 +201,71 @@ class Chart(Scene):
         self.cam = Camera(W, H, [(0, W / 2, H / 2, 1.0, 0), (max(end - .3, 1), W / 2, H / 2, 1.015, 0), (min(end + .5, self.dur - .1), lerp(W / 2, hx, .05), lerp(H / 2, hy, .06), 1.05, 0)], .004, seed=self.seed % 7)
         if end > self.dur - .6:
             raise StoryError(f"{s['id']}: the scene is too short ({self.dur:.1f}s) for its chart; give it a longer line or 'dur'")
+        if fol:
+            if self.dur - end < 1.5:
+                raise StoryError(f"{s['id']}: after the ride the whole chart needs 1.5s on screen; give the scene a longer line or 'dur'")
+            self.tags = [(data[i][0], pre + fmt(data[i][1], dec, mn) + suf) for i in range(n)]
+            self.cam = Ride(self, t0, end, float(s.get("push", 2.0)))
+            self.sfx(end - .1, "whoosh", 1.1, .35)
+
+    def _band_bench(self, s, P, py, OY):
+        """A shaded period and a line to beat: printed tint and a ruled dash, both with their own words."""
+        x0, x1, top, bot = self.xy_
+        keys, nums = [q for q, _ in self.data], all(q.replace(".", "", 1).isdigit() for q, _ in self.data)
+
+        def at(v):
+            v = str(v)
+            if v in keys:
+                return P[keys.index(v)][0]
+            if nums and float(keys[0]) <= float(v) <= float(keys[-1]):
+                return float(np.interp(float(v), [float(k) for k in keys], [p[0] for p in P]))
+            raise StoryError(f"{s['id']}: {v!r} is not on the x axis")
+        b = s.get("band")
+        if b:
+            a, e = at(b["from"]), at(b["to"])
+            if e - a < 8:
+                raise StoryError(f"{s['id']}: the band runs from {b['from']} to {b['to']}: nothing to shade")
+            w, h = int((e - a) * 1.5), int((bot - top + 30) * 1.5)
+            yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+            ht = .5 + .5 * np.sin((xx + yy) * 2 * np.pi / 15)
+            al = (.13 + .15 * np.clip((ht - .55) * 4, 0, 1)) * (.75 + .5 * T.noise(w, h, 40, (self.seed, 9), 3))
+            col = np.array(M.rgb(M.color(b.get("color", self.th["pen2"])))) / 255
+            t = self.cue(b.get("cue", b.get("label")), self.dur * .5)
+            self.extra.append(("band", to_skia(np.dstack([np.broadcast_to(col, (h, w, 3)).astype(np.float32), al])), a, top - 30, e - a, bot - top + 30, t, b.get("label"), M.color(b.get("color", self.th["pen2"]))))
+            self.sfx(t, "marker", .6, .7)
+        b = s.get("bench")
+        if b:
+            y = py(float(b["y"])) - OY
+            if not top - 20 < y < bot + 1:
+                raise StoryError(f"{s['id']}: the line to beat ({b['y']}) lies off this chart")
+            t = self.cue(b.get("cue", b.get("label")), self.dur * .5)
+            self.extra.append(("bench", y, t, b.get("label"), M.color(b.get("color", "black"))))
+            self.sfx(t, "pen", .6, .8)
+
+    def _extras(self, c, t, q):
+        x0, x1, top, bot = self.xy_
+        for e in self.extra:
+            f = self.th["label"]
+            if e[0] == "band":
+                _, im, x, y, w, h, t0, lab, col = e
+                k = prog(q, t0, .5, "inout")
+                if k > 0:
+                    c.save()
+                    c.clipRect(skia.Rect.MakeXYWH(x, y, w * k, h))
+                    c.drawImageRect(im, skia.Rect.MakeXYWH(x, y, w, h), LINEAR, skia.Paint(BlendMode=skia.BlendMode.kMultiply))
+                    c.restore()
+                    if lab:
+                        sz = min(30, 30 * max(w - 16, 120) / Y.width(lab, f, 30))
+                        Y.draw_text(c, lab, x + 8, y + sz * 1.05, f, sz, paint(col, prog(q, t0 + .3, .3)))
+            else:
+                _, y, t0, lab, col = e
+                k = prog(q, t0, .6, "inout")
+                if k > 0:
+                    p = paint(col, .9, Style=skia.Paint.kStroke_Style, StrokeWidth=4)
+                    p.setPathEffect(skia.DashPathEffect.Make([18, 11], 0))
+                    c.drawLine(x0, y, lerp(x0, x1, k), y, p)
+                    if lab:
+                        Y.draw_text(c, lab, x0 + 14, y - 13, f, 30, paint(col, prog(q, t0 + .35, .3)))
 
     def _series(self, ser, P, py, OY):
         """Two or three lines: each is drawn when it is named, and its name stands where no line runs."""
@@ -260,6 +333,7 @@ class Chart(Scene):
         c.drawImageRect(self.img, skia.Rect.MakeWH(*self.pp), LINEAR)
         c.restore()
         q = step(t)
+        self._extras(c, t, q)
         if self.lines:
             for ln, at, dd, tip, col in self.lines:
                 if q >= at:
@@ -291,6 +365,8 @@ class Chart(Scene):
             k = prog(q, self.t0 + self.draw_d * self.hl / max(len(self.P) - 1, 1), .2, "back")
             if k > 0:
                 c.drawCircle(*self.P[self.hl], 11 * k, paint(M.color(self.th["pen"])))
+        if isinstance(self.cam, Ride):
+            self.cam.tag(c, t, q)
         self.draw_marks(c, t)
         if self.note:
             lines, x, y, sz, f, at, colr = self.note
@@ -299,3 +375,52 @@ class Chart(Scene):
                 if n > 0:
                     Y.draw_text(c, l[:n], x, y + i * sz, f, sz, paint(colr, .95))
                 n -= len(l)
+
+
+class Ride(Camera):
+    """Sits on the tip of the line while it is drawn, then steps back to show where it went."""
+
+    def __init__(self, ch, t0, end, z):
+        super().__init__(W, H, [(0, W / 2, H / 2, 1, 0)], .004, seed=ch.seed % 7)
+        self.c, self.t0, self.end, self.z = ch, t0, end, z
+        P = ch.P
+        self.pts = np.array(P, float)
+        seg = np.hypot(*np.diff(self.pts, axis=0).T)
+        self.cum = np.concatenate([[0], np.cumsum(seg)])
+        self.keys = [(0, *P[0], z, 0), (end, *P[-1], z, 0), (end + 1.0, W / 2, H / 2, 1, 0)]
+
+    def tip(self, t):
+        d = self.c.draw_d
+        k = prog(t, self.t0, d, "inout") * .4 + prog(t, self.t0, d, "linear") * .6
+        s = k * self.cum[-1]
+        return float(np.interp(s, self.cum, self.pts[:, 0])), float(np.interp(s, self.cum, self.pts[:, 1])), s
+
+    def _raw(self, t):
+        w = np.linspace(-.45, .25, 9)  # the operator's hand smooths the corners and looks a little ahead
+        x, y = np.mean([self.tip(t + d + .1)[:2] for d in w], 0)
+        k = ease("inout", (t - self.end + .15) / 1.15)
+        a = ease("out", t / .9)
+        z = math.exp(lerp(math.log(lerp(self.z * .86, self.z, a)), 0, k))
+        x, y = max(x + W * .06 / z, W / 2 / z - 130), min(y - H * .02 / z, H + 90 - H / 2 / z)  # never past the paper
+        return lerp(x, W / 2, k), lerp(y, H / 2, k), z, 0
+
+    def tag(self, c, t, q):
+        """The last value passed, riding beside the tip."""
+        al = clamp((self.end + .1 - t) / .25) * clamp((t - .35) / .25)
+        if al <= 0:
+            return
+        x, y, s = self.tip(t)
+        i = int(np.searchsorted(self.cum, s + 1e-6) - 1)
+        a, b = self.c.tags[clamp(i, 0, len(self.c.tags) - 1)]
+        f, g = self.c.th["num"], "sans-sb"
+        w = max(Y.width(b, f, 34), Y.width(a, g, 17))
+        up = i + 1 < len(self.pts) and self.pts[i + 1][1] < self.pts[i][1]
+        bx, by = x - w - 46 if up else x + 22, y - 74
+        r = skia.Rect.MakeXYWH(bx, by, w + 24, 64)
+        sh = paint("#000000", .4 * al)
+        sh.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 4))
+        c.drawRect(r.makeOffset(2, 4), sh)
+        c.drawRect(r, paint("#fbf8ef", al))
+        Y.draw_text(c, a, bx + 12, by + 21, g, 17, paint("#3a3835", al))
+        Y.draw_text(c, b, bx + 12, by + 53, f, 34, paint(M.color(self.c.th["pen"]), al))
+        c.drawCircle(x, y, 9, paint(M.color(self.c.th["pen"]), al))

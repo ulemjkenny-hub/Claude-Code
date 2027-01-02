@@ -2,7 +2,7 @@
 import re
 
 RATE = {"en": 15.9, "mn": 15.1}  # characters per second: 150 English, 125 Mongolian words per minute
-MIN = {"map": 4.5, "document": 4.5, "newspaper": 4.5, "chart": 5.0, "screen": 4.5, "headline": 2.6}
+MIN = {"map": 4.5, "document": 4.5, "newspaper": 4.5, "chart": 5.0, "screen": 4.5, "headline": 2.6, "board": 5.0, "detail": 4.5, "timeline": 5.0, "count": 4.5, "compare": 4.5, "quote": 5.0}
 
 
 def lang(s):

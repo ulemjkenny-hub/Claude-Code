@@ -11,6 +11,7 @@ The files are renamed by role. All come from Google Fonts and are free to use, s
 | Masthead | Old Standard TT | SIL Open Font License 1.1 |
 | Blackletter | UnifrakturCook | SIL Open Font License 1.1 |
 | Hand | Caveat | SIL Open Font License 1.1 |
+| Icons | Noto Emoji | SIL Open Font License 1.1 |
 | EZ-* | Geologica | SIL Open Font License 1.1 |
 
 Licence text: https://openfontlicense.org. Copyright notices are inside each font file.

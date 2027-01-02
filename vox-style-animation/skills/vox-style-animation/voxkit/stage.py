@@ -7,8 +7,9 @@ import skia
 from . import marks as M
 from . import textures as T
 from . import type as Y
+from .camera import Drone
 from .core import Camera, LINEAR, clamp, ease, hsh, lerp, load_image, paint, prog, put, rgb, smooth, step, surface, to_skia, render_rgba
-from .theme import THEMES
+from .theme import PAIRED, THEMES
 from .timing import cue, scene_seconds
 
 W, H, FPS = 1920, 1080, 30
@@ -36,14 +37,20 @@ class Scene:
             if x not in self.th["transitions"]:
                 raise StoryError(f"{spec['id']}: transition '{x}' is not allowed in the {self.th['name']} look; use one of {self.th['transitions']}")
         self.dirn = {"left": -1, "right": 1}[spec.get("dir", "left")]
-        self.arrive = self.tin in ("speed", "clouds")  # the shot is already under way when it appears: nothing slides in
+        self.arrive = self.tin in PAIRED  # the shot is already under way when it appears: nothing slides in
         self.events, self.marks = [], []  # sounds: (t, name, dur, gain, pan); marks: (Mark, t0, frame name)
         self.cam = Camera(W, H, [(0, W / 2, H / 2, 1.0, 0.0)], self.drift, seed=self.seed % 7)
+        self._tb = self.title_block(spec["title"]) if isinstance(spec.get("title"), dict) else None
         self.build()
         self._chips()
         self._vig = None
         if self.tout in ("speed", "clouds"):
             self.sfx(self.dur - .42, "whoosh", .84, .8)
+        elif self.tout == "paper":
+            self.sfx(self.dur - .40, "paper", .80, 1.0)
+        elif self.tout == "burn":
+            self.sfx(self.dur - .36, "riser", .36, .35)
+            self.sfx(self.dur - .30, "projector", .7, .8)
 
     # ---- to override
     def build(self):
@@ -185,6 +192,65 @@ class Scene:
         out[..., 3] = oa
         return to_skia(out)
 
+    def title_block(self, d):
+        """The film's name over a moving picture: heavy capitals on a swipe of marker."""
+        bad = set(d) - {"text", "kicker", "at", "cue", "until", "x", "y", "size", "color"}
+        if bad or not d.get("text"):
+            raise StoryError(f"{self.s['id']}: title takes text, kicker, at, cue, until, x, y, size, color")
+        u, vox = 1.5, self.th["name"] == "vox"
+        f, lines, size = "cond" if vox else "ez-blk", d["text"].upper().split("\n"), float(d.get("size", 150))
+        size = min(size, *(size * 1620 / Y.width(l, f, size) for l in lines))
+        out, y = [], 0
+        for i, l in enumerate(lines):
+            hat = size * .15 if set(l) & set("ЙЁЎÁÀÂÄÅÃÉÈÊËÍÎÏÓÔÖÕÚÛÜÇŠŽČÑ") else 0  # room for the mark over the letter
+            w, h = Y.width(l, f, size) + size * .40, size * 1.20 + hat
+            a, _ = T.torn_mask(int(w * u), int(h * u), (self.seed, i), 2.6 * u, "tblr", 4 * u)
+            n = T.noise(int(w * u), int(h * u), 50 * u, (self.seed, i, 1), 3, stretch=(6, .6))
+            base = np.array(rgb(d.get("color", "#ffe22e" if vox else self.th["pen"])), np.float32) / 255 * (.90 + .16 * n)[..., None] * (T.paper(a.shape[1], a.shape[0], "white", 3) / .95)
+            L = Y.Layout()
+            L.para(l, size * .20, (h + hat * .8 - Y.metrics(f, size)[2]) / 2, w, f, size, "#0b0b0b")
+            img = Y.print_layout(L, np.clip(base, 0, 1).astype(np.float32), u, self.seed, wear=.5)
+            out.append((to_skia(np.dstack([img, a])), w, h, y))
+            y += h * 1.02
+        kick = None
+        if d.get("kicker"):  # the small line above, on its own strip of white paper
+            g, sz = self.th["label"], 32
+            w, h = Y.width(d["kicker"], g, sz) + 30, sz * 1.62
+            a, _ = T.torn_mask(int(w * u), int(h * u), (self.seed, "k"), 1.6 * u, "tblr", 3 * u)
+            L = Y.Layout()
+            L.para(d["kicker"], 15, (h - Y.metrics(g, sz)[2]) / 2, w, g, sz, "#151515")
+            kick = to_skia(np.dstack([Y.print_layout(L, T.paper(int(w * u), int(h * u), "white", 6), u, self.seed), a])), w, h
+        t0 = float(d["at"]) if "at" in d else self.cue(d.get("cue"), .4)
+        e = d.get("until")
+        for i in range(len(out)):
+            self.sfx(t0 + .16 * i, "marker", .4, .8)
+        return dict(lines=out, h=y, t0=t0, t1=1e9 if e is None else float(e) if isinstance(e, (int, float)) else self.cue(e, 1e9), x=float(d.get("x", 130)), y=float(d.get("y", H - 190 - y)), k=kick, u=u)
+
+    def draw_title(self, c, t):
+        b, q = self._tb, step(t)
+        al = clamp((b["t1"] - t) / .25)
+        if al <= 0:
+            return
+        for i, (im, w, h, y) in enumerate(b["lines"]):
+            k = prog(q, b["t0"] + .16 * i, .34, "inout")
+            if k > 0:
+                R = skia.Rect.MakeXYWH(b["x"], b["y"] + y, w, h)
+                c.save()
+                c.clipRect(skia.Rect.MakeXYWH(R.left() - 20, R.top() - 20, (w + 40) * k, h + 40))
+                s = paint("#000000", .42 * al)
+                s.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 12))
+                c.drawRect(R.makeOffset(5, 10), s)
+                c.drawImageRect(im, R, LINEAR, skia.Paint(Alphaf=al))
+                c.restore()
+        if b["k"]:
+            k = prog(q, b["t0"] + .5, .3) * al
+            im, w, h = b["k"]
+            R = skia.Rect.MakeXYWH(b["x"], b["y"] - h - 10, w, h)
+            s = paint("#000000", .35 * k)
+            s.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 6))
+            c.drawRect(R.makeOffset(2, 5), s)
+            c.drawImageRect(im, R, LINEAR, skia.Paint(Alphaf=k))
+
     def draw_chips(self, c, t):
         for im, x, y, t0 in self._chip:
             k = prog(step(t), t0, .34, "out")
@@ -241,13 +307,15 @@ class Scene:
     def frame(self, i):
         t = i / FPS
         sp = self.cam.speed(t) + abs(self._edge(t + .5 / FPS) - self._edge(t - .5 / FPS)) * 1.3
+        calm = self.th["name"] == "ez" and isinstance(self.cam, Drone)  # EZ bans smeared pans: a fast shutter keeps its flights readable
+        sp, sh = (sp * .3, .25) if calm else (sp, .85)
         n = 1 if sp < 6 else int(min(15, 3 + sp / 7))  # quick blur on every zoom: a real open shutter
         if n == 1:
             a = self._paint(t).astype(np.float32) / 255
         else:
             acc = np.zeros((H, W, 3), np.float32)
             for j in range(n):
-                acc += self._paint(clamp(t + (j / (n - 1) - .5) * .85 / FPS, 0, self.dur - 1e-4))
+                acc += self._paint(clamp(t + (j / (n - 1) - .5) * sh / FPS, 0, self.dur - 1e-4))
             a = acc / (255 * n)
         a = self.finish(a, t)
         d = self.defocus(t)
@@ -268,7 +336,7 @@ class Scene:
         s.flushAndSubmit()
         k = 1.0
         for on, edge in ((self.tout, self.dur - t), (self.tin, t)):
-            if on in ("fade", "clouds", "speed"):
+            if on != "cut":
                 k = min(k, clamp(edge / .4))
         o = buf.astype(np.float32) * k
         a[y0:] = np.clip(a[y0:] * (1 - o[..., 3:] / 255) + o[..., :3] + .5, 0, 255).astype(np.uint8)
@@ -295,7 +363,43 @@ class Scene:
                 a = a * ease("inout", edge / .4)
             if on == "clouds" and edge < .55:
                 a = self._cloud(a, edge, t if on == self.tin and edge == t else t - self.dur)
+            if on == "burn" and edge < .42:
+                a = self._burn(a, edge, i)
+            if on == "paper" and edge < .40:
+                a = self._sheet(a, t if on == self.tin and edge == t else t - self.dur)
         return a
+
+    def _burn(self, a, edge, i):
+        """Light leaks in from one side and burns the frame out: the end of a roll of film."""
+        k = ease("inout", 1 - edge / .42)
+        n = _cloud_field()
+        o = (i * 37) % 900
+        f = cv2.resize(n[60:60 + H:4, o:o + W:4], (W, H), interpolation=cv2.INTER_LINEAR)
+        side = np.linspace(1, 0, W, dtype=np.float32)[None] if self.dirn > 0 else np.linspace(0, 1, W, dtype=np.float32)[None]
+        h = np.clip(f * .55 + side * .55 - 1.05 + 1.80 * k, 0, 1.25)
+        glow = np.stack([np.clip(h * 1.9, 0, 1), np.clip(h * h * 1.12, 0, .90), np.clip(h ** 4 * .62, 0, .66)], 2)  # cream at its brightest: a white flash hurts
+        return 1 - (1 - np.clip(a, 0, 1)) * (1 - glow)
+
+    def _sheet(self, a, signed):
+        """A torn sheet is pulled across the frame by hand: it covers the cut and is gone again."""
+        tex, e0, e1 = _sheet_field()
+        s = step(signed + 1e-4) if signed >= 0 else -step(-signed + 1e-4)
+        k = clamp(1 - abs(s) / .36) if abs(s) < .36 else 0.0
+        k = 1 - (1 - k) ** 2 if k < 1 else 1.0
+        if k <= 0:
+            return a
+        room = W + 190
+        x = (1 - k) * room  # how far the leading (or trailing) edge still has to go
+        xx = np.arange(W, dtype=np.float32)[None]
+        flip = (self.dirn > 0) != (signed < 0)  # leading edge on the right going in, trailing edge on the right going out
+        d = (xx - (x - 95 + e0[:, None])) if flip else ((W - x + 95 - e1[:, None]) - xx)
+        al = np.clip(d + .5, 0, 1)[..., None]
+        lip = (np.clip(d, 0, 1) * (1 - smooth(d, 5, 12)))[..., None]
+        sh = (np.exp(-np.clip(-d, 0, None) / 34) * .5 * (d < 0))[..., None]
+        off = int(x) % 400
+        p = tex[:, off:off + W]
+        p = p * (1 - lip) + .965 * lip
+        return a * (1 - sh) * (1 - al) + p * al
 
     def _cloud(self, a, edge, signed):
         """Clouds roll over the frame, hide the cut completely, and roll away on the other side."""
@@ -322,3 +426,10 @@ def _cloud_field():
         w, h = W + 1440, H + 120
         _BANK["c"] = T.clouds(w, h, 5, 620, 0.0, 1.0)
     return _BANK["c"]
+
+
+def _sheet_field():
+    if "s" not in _BANK:
+        e = [(T.noise(H, 1, 170, (71, j), 3)[0] - .5) * 90 + (T.noise(H, 1, 9, (72, j), 2)[0] - .5) * 10 for j in (0, 1)]
+        _BANK["s"] = (T.paper(W + 400, H, "newsprint", 4, creased=3) * .97, *(q.astype(np.float32) for q in e))
+    return _BANK["s"]

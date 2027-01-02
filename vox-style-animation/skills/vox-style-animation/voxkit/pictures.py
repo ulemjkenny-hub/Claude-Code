@@ -295,13 +295,17 @@ def greek_block(w, h, seed, unit, mn):
 
 
 class Archive(Scene):
-    """Old film: gate weave, jitter, flicker, fresh dust on every frame, soft dark corners.
-    spec: image or video (+ start), caption label, tone 'bw'|'sepia'|'color', ratio, push."""
+    """Old film: gate weave, jitter, flicker, fresh dust on every frame, soft dark corners. Tone 'tv' is video tape off a tube set: scan lines, bleeding colour, a torn bottom edge.
+    spec: image or video (+ start), caption label, tone 'bw'|'sepia'|'color'|'tv', ratio, push."""
     corner, vig, film = 1.0, .80, .0
     RATE = 18
 
     def build(self):
         s = self.s
+        self.tv = s.get("tone") == "tv"
+        if self.tv and self.th["name"] == "ez":
+            raise StoryError(f"{s['id']}: tone 'tv' splits colours, which the EZ look does not allow; use 'bw' or 'color'")
+        self.RATE = 30 if self.tv else Archive.RATE
         self.ratio = float(s.get("ratio", 1.37))
         self.fh = float(s.get("height", 990))
         self.fw = min(self.fh * self.ratio, W - 60)
@@ -319,7 +323,7 @@ class Archive(Scene):
         self.back = to_skia(cv2.resize(b, (W, H), interpolation=cv2.INTER_CUBIC))
         self.dust = [T.dust(1500, 1500, (self.seed % 5, i), 34) for i in range(7)]
         self.lines = T.scratches(int(self.fw), int(self.fh), self.seed % 5, 9, True)
-        self.sfx(0, "projector", self.dur, .9)
+        self.sfx(0, "hum" if self.tv else "projector", self.dur, .9)
         f0, f1 = s.get("focus", (.5, .5)), s.get("to", None)
         self.pushz = float(s.get("push", 1.07))
         self.to = f1
@@ -343,6 +347,9 @@ class Archive(Scene):
 
     def grade(self, a):
         k = self.s.get("tone", "bw")
+        if k == "tv":
+            m = a.mean(2, keepdims=True)
+            return np.clip(((a - m) * 1.12 + m) * np.array([1.03, 1, 1.02]) * .92 + .045, 0, 1).astype(np.float32)
         if k == "color":
             m = a.mean((0, 1), keepdims=True)
             return np.clip((a - m) * .82 + m * np.array([1.05, 1, .90]) + .03, 0, 1).astype(np.float32)
@@ -357,6 +364,8 @@ class Archive(Scene):
         tt = n / self.RATE
         jx = 2.6 * math.sin(tt * 2.3) + r.normal(0, 1.1)  # weave plus jitter: it never lands on the same spot
         jy = 2.0 * math.sin(tt * 3.1 + 1) + r.normal(0, 1.4) + (9 if r.random() < .012 else 0)
+        if self.tv:
+            jx, jy = 0, 0
         R = skia.Rect.MakeXYWH((W - self.fw) / 2, (H - self.fh) / 2, self.fw, self.fh)
         im = self.still if self.vid is None else to_skia(self.grade(cover(self._shot(n), int(self.fw), int(self.fh), self.s.get("focus", (.5, .5)))))
         k = t / self.dur
@@ -368,11 +377,13 @@ class Archive(Scene):
         c.clipRRect(skia.RRect.MakeRectXY(R, 10, 10), True)
         c.translate(W / 2 + jx + dx, H / 2 + jy + dy)
         c.scale(z, z)
-        c.rotate(r.normal(0, .035))
+        c.rotate(0 if self.tv else r.normal(0, .035))
         c.drawImageRect(im, skia.Rect.MakeXYWH(-self.fw / 2, -self.fh / 2, self.fw, self.fh), LINEAR)
         c.restore()
 
     def finish(self, a, t):
+        if self.tv:
+            return self._tube(a, t)
         n = int(t * self.RATE + 1e-6)
         r = T.rng("dst", self.seed, n)
         a = a * (1 + r.normal(0, .022) + .018 * math.sin(n * .9))  # flicker
@@ -391,6 +402,35 @@ class Archive(Scene):
         reg[:] = reg * (1 - m[..., None]) + (.93 if sg > 0 else .04) * m[..., None]
         g = np.random.default_rng(self.seed + n).normal(0, 1, (H // 2, W // 2)).astype(np.float32)
         return a + cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None] * .034
+
+
+    def _tube(self, a, t):
+        """Tape on a tube: lines that will not hold still, colour that lags behind the picture, noise creeping up from the bottom."""
+        x0, y0 = int((W - self.fw) / 2), int((H - self.fh) / 2)
+        w, h = int(self.fw), int(self.fh)
+        g, n = a[y0:y0 + h, x0:x0 + w], int(t * 30)
+        r = T.rng("tube", self.seed, n)
+        ln = 300  # the picture only ever had this many lines
+        s = cv2.resize(g, (w // 2, ln), interpolation=cv2.INTER_AREA)
+        y = np.arange(ln, dtype=np.float32)
+        off = .7 * np.sin(y / 23 + t * 3) + r.normal(0, .28, ln) + 2.6 * np.exp(-((y / ln - (t * .23 % 1.5)) / .03) ** 2)
+        tail = smooth(y / ln, .955, .99)
+        off = off + tail * (18 + 9 * np.sin(y * .9 + t * 31))  # head-switching noise
+        xx = np.arange(w // 2, dtype=np.float32)[None]
+        s = cv2.remap(s, np.repeat(xx, ln, 0) + off[:, None].astype(np.float32), np.repeat(y[:, None], w // 2, 1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        l = lum(s)[..., None]
+        ch = cv2.GaussianBlur(np.roll(s - l, 5, 1), (0, 0), sigmaX=6, sigmaY=.8)  # colour is smeared and late
+        ed = l - cv2.GaussianBlur(l[..., 0], (0, 0), 2)[..., None]
+        s = l + ed * .55 + ch * 1.15 + (r.normal(0, 1, (ln, w // 2)).astype(np.float32) * .030)[..., None]
+        s = s + (tail[:, None] * r.random((ln, w // 2)) ** 3 * .6)[..., None]
+        s = cv2.resize(s.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+        sc = .86 + .14 * np.sin(np.arange(h, dtype=np.float32) * 2 * np.pi * ln / h)
+        s = s * sc[:, None, None] * (1 + .018 * math.sin(t * 50))
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        u, v = (xx / w - .5) * 2, (yy / h - .5) * 2
+        e = smooth(1 - (np.abs(u) ** 9 + np.abs(v) ** 9), 0, .22) * (1 - .30 * (u * u + v * v) / 2)
+        a[y0:y0 + h, x0:x0 + w] = np.clip(s * 1.10, 0, 1) * e[..., None]
+        return a
 
 
 class Parallax(Scene):
