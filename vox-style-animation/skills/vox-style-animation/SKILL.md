@@ -94,7 +94,7 @@ Open each contact sheet and ask:
 - Is there anything a viewer would take for a real document that is not one?
 - On a flight: does the camera arrive when the place is named, and is the label readable once it is there?
 
-Contact sheets show four moments only. For a scene with several camera stops, also render `--draft --only id` and watch the move.
+Contact sheets show four moments only, and mistakes hide at the very start and end of a scene. For a scene with several camera stops, also render `--draft --only id` and watch the move.
 
 Errors name the scene and say what to change. `FitError` means the words do not fit at a readable size: shorten them, never shrink them.
 

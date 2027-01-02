@@ -163,17 +163,17 @@ An investigation wall. The camera travels from one thing to the next and the res
   "links": [{ "from": 0, "to": 1 }], "path": [{ "item": 0, "cue": "photographer" }, { "item": 1, "cue": "people" }], "source": "..." }
 ```
 
-`wall` is `felt`, `cloth`, `cork`, `kraft` or `desk`. `items`, 2 to 12: `photo` (`image`, `name`, `role`, `caption`, `color`, `xerox: true` for a photocopied look), `page` (`org`, `title`, `meta`, `body`, or `image`), `clipping` (`headline`, `body`), `note` (`text`, `color`), `strip` (one typed line). They hang themselves; `x`, `y`, `w`, `rot` override. `fix` is `pin`, `tape`, `clip` or `none`. An item can have one `mark`. `links` are red yarn between items, numbered from 0; use two or three, for connections the script actually makes, or the wall becomes a joke. `path` stops as in the map, by `item` or `x`, `y`. Typed pages and clippings need a `source`.
+`wall` is `felt`, `cloth`, `cork`, `kraft` or `desk`. `items`, 2 to 12: `photo` (`image`, `name`, `role`, `caption`, `color`, `xerox: true` for a photocopied look), `page` (`org`, `title`, `meta`, `body`, or `image`), `clipping` (`headline`, `body`), `note` (`text`, `color`), `strip` (one typed line). They hang themselves; `x`, `y`, `w`, `rot` override. `fix` is `pin`, `tape`, `clip` or `none`. An item can have one `mark`. `links` are red yarn between items, numbered from 0; use two or three, for connections the script actually makes, or the wall becomes a joke. `path` stops as in the map, by `item` or `x`, `y`. Typed pages and clippings need a `source`. `tilt` and `turn` set how the camera stands at the start, `frame: false` removes the viewfinder corners. The wide view always holds the whole wall.
 
 ## detail
 
 "Look at this." One picture, old map or page, and the camera goes to each thing as it is named while the rest goes dark.
 
-`image` or `pdf` and `page`, `crop`, `color: true`, `points`: 1 to 5 of `{ "x", "y", "r", "label", "role", "cue" }`, positions 0 to 1 in the (cropped) picture, `r` the radius of the spot. `ring: false` leaves out the pen circle, `zoom` sets how close, `side` puts the tag `left` or `right`. `back: true` pulls out again at the end. `table`, `border`, `spot` (how dark the rest gets). The picture has to be large enough to go into: about 2000 px for a zoom of 2.5. The engine refuses a blurry close-up.
+`image` or `pdf` and `page`, `crop`, `color: true`, `points`: 1 to 5 of `{ "x", "y", "r", "label", "role", "cue" }`, positions 0 to 1 in the (cropped) picture, `r` the radius of the spot. `ring: false` leaves out the pen circle, `zoom` sets how close, `side` puts the tag `left` or `right`. `back: true` pulls out again at the end. `table`, `border`, `spot` (how dark the rest gets). The picture has to be large enough to go into: about 2000 px for a zoom of 2.5. The engine refuses a blurry close-up. `tilt`, `turn` and `title` as in the flown map.
 
 ## timeline
 
-A long printed strip; the red line runs to each date as it is said and the camera runs with it. `title`, `sub`, `events`: 2 to 7 of `{ "when", "text", "image", "crop", "name", "color", "cue" }`. They stand at equal steps; `scale: true` puts them at their true distances. Allow about 2.5 seconds per event. With 3.5 seconds left after the last date the camera pulls back until all of them (up to five) are in view; `back: false` stays on the last one.
+A long printed strip; the red line runs to each date as it is said and the camera runs with it. `title`, `sub`, `events`: 2 to 7 of `{ "when", "text", "image", "crop", "name", "color", "cue" }`. They stand at equal steps; `scale: true` puts them at their true distances. Allow about 2.5 seconds per event. With 3.5 seconds left after the last date the camera pulls back until all of them (up to five) are in view; `back: false` stays on the last one. With a `title` the camera waits for it to be read before it leaves. `zoom`, `tilt`, `paper` if you need them.
 
 ## count
 
@@ -182,7 +182,7 @@ A number you can see.
 - With icons: `per` (what one icon stands for), `unit`, `groups`: 1 to 5 of `{ "value", "label", "icon", "color", "cue" }`. One icon size for all rows, so lengths can be compared honestly. Best for 5 to 60 icons in all.
 - Without icons the number runs up and lands: one group is a full-screen number (`circle: true` rings it), up to five share the frame. `from` sets where it starts.
 
-`prefix`, `suffix`, `decimals`, `title`, `sub`. `source` is required.
+With three rows or more the names stand beside the numbers, so keep them to one or two words. `prefix`, `suffix`, `decimals`, `title`, `sub`, `paper`. `source` is required.
 
 ## compare
 
@@ -190,7 +190,7 @@ A number you can see.
 
 ## quote
 
-`text` (the exact words), `name`, `role`, `source` (when and where; required), `marks`. `image` is a cut-out portrait, or a framed print with `cutout: false`; leave it out for words alone. Write "translation" in `role` when the words are not in the original language.
+`text` (the exact words), `name`, `role`, `source` (when and where; required), `marks`. `image` is a cut-out portrait, or a framed print with `cutout: false`; leave it out for words alone. Write "translation" in `role` when the words are not in the original language. The picture takes `cut`, `crop`, `focus` and `color` as in `collage`; `size`, `measure`, `reveal`, `paper` and `push` work as in `headline`.
 
 ## Icons
 
