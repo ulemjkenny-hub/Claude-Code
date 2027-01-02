@@ -185,6 +185,21 @@ class Board(Scene):
         return self.lift(finish_sheet(img, U, (self.seed, name), self.th, fold=False, margin=14, specks=.1), U, 5), w, h, U
 
     # ---- where the camera goes
+    def _whole(self, st, until):
+        """The whole wall in the middle of the frame, name tags included, as seen by a camera that leans and turns."""
+        g = []
+        for o in self.items:
+            a, x, y = math.radians(o["rot"]), o["w"] / 2, o["h"] / 2
+            for u, v in ((-x, -y), (x, -y), (-x, y + (o["tag"][2] * .7 if o["tag"] else 0)), (x, y + (o["tag"][2] * .7 if o["tag"] else 0))):
+                g.append((o["x"] + u * math.cos(a) - v * math.sin(a), o["y"] + u * math.sin(a) + v * math.cos(a)))
+        for _ in range(6):
+            q, _k = Drone(W, H, [Stop(0, st.x, st.y, st.z, st.tilt, st.turn)], 0, 0, self.seed % 7).project(0, g)
+            lo, hi = q.min(0), q.max(0)
+            st.z = clamp(st.z * min(W * .88 / (hi[0] - lo[0]), H * .88 / (hi[1] - lo[1])), .4, 1.3)
+            dx, dy, a = (lo[0] + hi[0] - W) / 2 / st.z, (lo[1] + hi[1] - H * .99) / 2 / st.z, math.radians(-st.turn)
+            st.x, st.y = st.x + dx * math.cos(a) - dy * math.sin(a), st.y + dx * math.sin(a) + dy * math.cos(a)
+        st.z /= 1 + self.drift * until  # the camera creeps in while it waits; the edges must still be there at the end
+
     def _route(self, cx, cy, z0):
         s = self.s
         sd = 1 if hsh(self.seed, "t") < .5 else -1
@@ -208,6 +223,11 @@ class Board(Scene):
             st[-1].item = p.get("item")
             sd, last = -sd, t
         st[0].item = None
+        ends = [q.t for q in st[1:]] + [self.dur]
+        self._whole(st[0], ends[0])
+        for p, q, end in zip(self.path_, st[1:], ends[1:]):
+            if not {"item", "x", "y", "zoom"} & set(p):
+                self._whole(q, end)
         self.cam = Drone(W, H, st, self.drift, .35 * sd, self.seed % 7)
         for t0, t1, a, b, f in self.cam.seg:
             if n:
