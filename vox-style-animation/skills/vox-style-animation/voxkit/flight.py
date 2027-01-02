@@ -203,15 +203,42 @@ class Flight(Map):
                 p.addPoly([skia.Point(float(u), float(v)) for u, v in zip(x, y)], False)
         return p
 
+    def near(self, paths, r, q):
+        """The same outlines cut to one tile. Past about 30000 px the rasteriser overflows and land turns into sea."""
+        out, m = [], 60
+        for p in paths:
+            b = p.getBounds()
+            if max(b.width(), b.height()) * q < 16000:
+                out.append(p)
+                continue
+            c = skia.Path()
+            for v in self.rings[id(p)]:
+                for ax, lim, sg in ((0, r[0] - m, 1), (0, r[2] + m, -1), (1, r[1] - m, 1), (1, r[3] + m, -1)):
+                    if not len(v):
+                        break
+                    w, d = np.roll(v, -1, 0), (v[:, ax] - lim) * sg
+                    e = np.roll(d, -1)
+                    k = np.where((d >= 0) != (e >= 0), d / np.where(d == e, 1, d - e), 0)
+                    two = np.stack([v, v + (w - v) * k[:, None]], 1).reshape(-1, 2)
+                    v = two[np.stack([d >= 0, (d >= 0) != (e >= 0)], 1).ravel()]
+                if len(v) > 2:
+                    c.addPoly([skia.Point(float(x), float(y)) for x, y in v], True)
+            c.setFillType(skia.PathFillType.kEvenOdd)
+            out.append(c)
+        return out
+
     def path(self, shp):
         p, pts = skia.Path(), np.array(shp.points)
         parts = list(shp.parts) + [len(pts)]
+        self.rings = getattr(self, "rings", {})
+        keep = self.rings[id(p)] = []
         x0, y0, x1, y1 = self.rect
         for a, b in zip(parts, parts[1:]):
             x, y, c = self.pj.fwd(pts[a:b, 0], pts[a:b, 1])
             if (c < -.35).any() or x.max() < x0 - 50 or x.min() > x1 + 50 or y.max() < y0 - 50 or y.min() > y1 + 50:
                 continue
             p.addPoly([skia.Point(float(u), float(v)) for u, v in zip(x, y)], True)
+            keep.append(np.stack([x, y], 1))
         p.setFillType(skia.PathFillType.kEvenOdd)
         return p
 
@@ -239,7 +266,8 @@ class Flight(Map):
             c.scale(w / (x1 - x0), h / (y1 - y0))
             c.translate(-x0, -y0)
         white = paint("#ffffff")
-        lm = render_rgba(w, h, lambda c: (at(c), [c.drawPath(p, white) for p in self.paths]))[..., 3]
+        lands, wets, towns = (self.near(x, r, q) for x in (self.paths, self.wet, self.town))
+        lm = render_rgba(w, h, lambda c: (at(c), [c.drawPath(p, white) for p in lands]))[..., 3]
         hs, cs = zip(*L["land"])
         cs = np.array([rgb(c) for c in cs], np.float32) / 255
         col = np.stack([np.interp(ele, hs, cs[:, i]) for i in range(3)], 2).astype(np.float32)
@@ -254,14 +282,14 @@ class Flight(Map):
         def ink(c):
             at(c)
             wc = paint(L["water"], .95)
-            for p in self.wet:
+            for p in wets:
                 c.drawPath(p, wc)
             rv = paint(L["water"], .75, Style=skia.Paint.kStroke_Style, StrokeWidth=1.7 / z ** .85, StrokeJoin=skia.Paint.kRound_Join, StrokeCap=skia.Paint.kRound_Cap)
             for p in getattr(self, "riv", []):
                 c.drawPath(p, rv)
         if self.town:
             tc, glow = ("#ffd27a", True) if L["seaname"] == "#6fa3ba" else ("#8d5f4a" if self.light else "#b9b09c", False)
-            m = render_rgba(w, h, lambda c: (at(c), [c.drawPath(p, white) for p in self.town]))[..., 3]
+            m = render_rgba(w, h, lambda c: (at(c), [c.drawPath(p, white) for p in towns]))[..., 3]
             m = m * (.45 + .75 * T.noise(w, h, 7 * q / z ** .5, 21, 2))
             if glow:  # lights: points, and the haze over them
                 g = np.clip(blur(m, 1.2 * q) * 1.1, 0, 1)
@@ -272,7 +300,7 @@ class Flight(Map):
         a = render_rgba(w, h, ink)
         k = a[..., 3] * np.clip(lm * 1.2, 0, 1)
         img = img * (1 - k[..., None]) + a[..., :3] * (pp * (.92 + .16 * n) * k)[..., None]
-        bd = render_rgba(w, h, lambda c: (at(c), [c.drawPath(p, paint("#ffffff", .8, Style=skia.Paint.kStroke_Style, StrokeWidth=1.7 / z ** .9, StrokeJoin=skia.Paint.kRound_Join)) for p in self.paths]))[..., 3]
+        bd = render_rgba(w, h, lambda c: (at(c), [c.drawPath(p, paint("#ffffff", .8, Style=skia.Paint.kStroke_Style, StrokeWidth=1.7 / z ** .9, StrokeJoin=skia.Paint.kRound_Join)) for p in lands]))[..., 3]
         bd *= (.70 + .45 * T.noise(w, h, 5, 8, 1)) * (.62 if not self.light else .78)
         img = img * (1 - bd[..., None]) + np.array(rgb(L["line"]), np.float32) / 255 * bd[..., None]
         bare = np.repeat(np.clip(lit / 1.6, 0, 1)[..., None], 3, 2)
