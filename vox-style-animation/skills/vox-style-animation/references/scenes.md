@@ -173,7 +173,7 @@ An investigation wall. The camera travels from one thing to the next and the res
 
 ## timeline
 
-A long printed strip; the red line runs to each date as it is said and the camera runs with it. `title`, `sub`, `events`: 2 to 7 of `{ "when", "text", "image", "crop", "name", "color", "cue" }`. They stand at equal steps; `scale: true` puts them at their true distances. Allow about 2.5 seconds per event.
+A long printed strip; the red line runs to each date as it is said and the camera runs with it. `title`, `sub`, `events`: 2 to 7 of `{ "when", "text", "image", "crop", "name", "color", "cue" }`. They stand at equal steps; `scale: true` puts them at their true distances. Allow about 2.5 seconds per event. With 3.5 seconds left after the last date the camera pulls back until all of them (up to five) are in view; `back: false` stays on the last one.
 
 ## count
 

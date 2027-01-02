@@ -24,7 +24,7 @@ def bw(a, seed=0):
 
 class Timeline(Scene):
     """A long printed strip. The red line runs to each date as it is named and the camera runs with it.
-    spec: events [{when, text, image, name, color, x, cue}], scale true|false, title, sub, paper, tilt."""
+    spec: events [{when, text, image, name, color, x, cue}], scale true|false, title, sub, paper, tilt, back true|false."""
     corner, vig, U = .7, .5, 1.3
     YL = 820  # where the line lies on the strip
 
@@ -50,7 +50,11 @@ class Timeline(Scene):
             xs = [i * 760.0 for i in range(len(ev))]
         self.x0 = 1500
         xs = [x + self.x0 for x in xs]
-        pw, ph = int(xs[-1] + 1300), 1760
+        ts = self._when(ev)
+        zb = min(.95, W * .88 / (xs[-1] - xs[0] + 600))  # far enough back to see every date at once
+        back = s.get("back", True) and zb >= .45 and self.dur - ts[-1] >= 3.4
+        self.YL = int(max(self.YL, H / zb * .62)) if back else self.YL
+        pw, ph = int(xs[-1] + (1700 if back else 1300)), int(max(1760, self.YL + H / zb * .62)) if back else 1760
         g = T.paper(2600, int(ph * U), s.get("paper", "newsprint" if vox else "ez"), self.seed % 9, show_through=False)
         g = np.concatenate([g, g[:, ::-1]] * (int(pw * U / 5200) + 1), 1)[:, :int(pw * U)]
         L, YL, pen = Y.Layout(), self.YL, self.th["pen"]
@@ -84,13 +88,8 @@ class Timeline(Scene):
                 L.para(e["text"], x, YL + 44 + fs * .98, w, self.th["body"], sz, "#1b1a18", 1.22)
         img = Y.print_layout(L, g, U, self.seed, rough=.8)
         self.img, self.pw, self.ph = to_skia(img), pw, ph
-        st, last, n = [Stop(0, xs[0] - 330, YL - 80, float(s.get("zoom", 1.0)) * .96, float(s.get("tilt", 24)), -3)], 0, len(ev)
-        for i, (e, x) in enumerate(zip(ev, xs)):
-            t = float(e["at"]) if "at" in e else self.cue(e.get("cue", str(e["when"])), None)
-            t = t if t is not None else last + (self.dur - 1.0 - last) / (n - i)
-            t = max(t, .9) if i == 0 else t
-            if t - last < .8 or t > self.dur - .4:
-                raise StoryError(f"{s['id']}: event {i + 1} comes at {t:.1f}s; leave 0.8s between events and half a second at the end")
+        st = [Stop(0, xs[0] - 330, YL - 80, float(s.get("zoom", 1.0)) * .96, float(s.get("tilt", 24)), -3)]
+        for i, (e, x, t) in enumerate(zip(ev, xs, ts)):
             im = None
             if e.get("image"):
                 a = self.pic(e)[..., :3]
@@ -107,11 +106,26 @@ class Timeline(Scene):
             self.sfx(t - .05, "stamp", .25, .6)
             if im:
                 self.sfx(t + .12, "paper", .4, .6)
-            last = t
-        self.cam = Drone(W, H, st, self.drift, .3, self.seed % 7)
-        for t0, t1, *_ in self.cam.seg:
+        if back:  # first the ride, then the whole
+            st.append(Stop(min(t + 3.0, self.dur - .9), (xs[0] + xs[-1]) / 2 + 200, YL + 40, zb, 6, 0, 1.6))
+            self.sfx(st[-1].t - 1.5, "whoosh", 1.3, .3)
+        self.cam = Drone(W, H, st, .004 if back else self.drift, .3, self.seed % 7)
+        for t0, t1, *_ in self.cam.seg[:len(ev)]:
             self.sfx(t0, "marker", min(t1 - t0, 2), .5)
         self.red = M.color(pen)
+
+    def _when(self, ev):
+        s, ts, n = self.s, [], len(ev)
+        for i, e in enumerate(ev):
+            last = ts[-1] if ts else 0
+            t = float(e["at"]) if "at" in e else self.cue(e.get("cue", str(e["when"])), None)
+            ts.append(t if t is not None else last + (self.dur - 1.0 - last) / (n - i))
+        if "at" not in ev[0]:  # the title is read before the camera leaves it
+            ts[0] = max(.9, ts[0], min(2.5, ts[1] - 1.1) if s.get("title") else 0)
+        for i, (a, t) in enumerate(zip([0] + ts, ts)):
+            if t - a < .8 or t > self.dur - .4:
+                raise StoryError(f"{s['id']}: event {i + 1} comes at {t:.1f}s; leave 0.8s between events and half a second at the end")
+        return ts
 
     def draw(self, c, t):
         c.clear(skia.Color(*rgb("#2a2825" if self.th["name"] == "vox" else "#0c0d10")))
@@ -123,8 +137,7 @@ class Timeline(Scene):
         c.drawRect(skia.Rect.MakeXYWH(0, 20, self.pw, self.ph), g)
         c.drawImageRect(self.img, skia.Rect.MakeWH(self.pw, self.ph), LINEAR)
         x = self.ev[0]["x"] - 320  # the line arrives a moment before the camera does
-        for i, (t0, t1, a, b, f) in enumerate(self.cam.seg):
-            e = self.ev[i]
+        for e, (t0, t1, a, b, f) in zip(self.ev, self.cam.seg):
             x = lerp(x, e["x"], ease("inout", (t - t0) / max(e["t"] - .05 - t0, .1)))
         p = paint(self.red, 1, StrokeWidth=15)
         c.drawLine(0, self.YL, x, self.YL, p)

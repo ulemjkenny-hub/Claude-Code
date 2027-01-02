@@ -35,7 +35,7 @@ KEYS = {
     "map": {"center", "span_km", "to", "highlight", "labels", "arrows", "pins", "clouds", "look", "tilt", "turn", "path", "routes", "overlays", "title"},
     "board": {"wall", "title", "items", "links", "path", "tilt", "turn", "frame"},
     "detail": {"image", "crop", "pdf", "page", "points", "color", "border", "table", "tilt", "turn", "spot", "back", "title"},
-    "timeline": {"events", "scale", "title", "sub", "paper", "tilt", "zoom"},
+    "timeline": {"events", "scale", "title", "sub", "paper", "tilt", "zoom", "back"},
     "count": {"title", "sub", "icon", "per", "unit", "groups", "prefix", "suffix", "decimals", "paper", "circle"},
     "compare": {"left", "right", "mode", "slow", "stop"},
     "quote": {"text", "name", "role", "image", "crop", "cut", "cutout", "color", "focus", "marks", "paper", "size", "measure", "push", "reveal"},
