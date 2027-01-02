@@ -418,6 +418,19 @@ class Flight(Map):
             self.sfx(at + .5, "thud", .2, .25)
 
     # ---- drawing
+    def _put(self, c, im, r, t, p):
+        """Lay a tile on the ground, only the part in view: a whole one reaches behind a leaning camera, and the
+        rasteriser then drops it on some frames."""
+        g = self.cam.ground(t, [[0, 0], [W, 0], [0, H], [W, H]])
+        m = 40 + .04 * np.ptp(g, 0).max()
+        x0, y0, x1, y1 = max(r[0], g[:, 0].min() - m), max(r[1], g[:, 1].min() - m), min(r[2], g[:, 0].max() + m), min(r[3], g[:, 1].max() + m)
+        if x1 <= x0 or y1 <= y0:
+            return
+        a, b = im.width() / (r[2] - r[0]), im.height() / (r[3] - r[1])
+        # whole source pixels, so that the picture does not crawl as the window moves
+        u0, v0, u1, v1 = math.floor((x0 - r[0]) * a), math.floor((y0 - r[1]) * b), min(math.ceil((x1 - r[0]) * a), im.width()), min(math.ceil((y1 - r[1]) * b), im.height())
+        c.drawImageRect(im, skia.Rect.MakeLTRB(u0, v0, u1, v1), skia.Rect.MakeLTRB(r[0] + u0 / a, r[1] + v0 / b, r[0] + u1 / a, r[1] + v1 / b), LINEAR, p)
+
     def draw(self, c, t):
         q, z = step(t), self.cam.at(t)[2]
         hz = self.L["haze"]
@@ -427,7 +440,7 @@ class Flight(Map):
         for im, _, r, zz in self.tiles:
             k = 1 if zz == 0 else smooth(z, zz * .5, zz * .85)
             if k > 0:
-                c.drawImageRect(im, skia.Rect.MakeLTRB(*r), LINEAR, skia.Paint(Alphaf=float(k)))
+                self._put(c, im, r, t, skia.Paint(Alphaf=float(k)))
         for o in self.old:
             k, out = prog(q, o["at"], o["dur"], "out"), clamp((o["end"] - t) / .4)
             if k > 0 and out > 0:
@@ -544,7 +557,7 @@ class Flight(Map):
                 for _, bare, r, zz in self.tiles:
                     kk = 1 if zz == 0 else float(smooth(z, zz * .5, zz * .85))
                     if kk > 0:
-                        c.drawImageRect(bare, skia.Rect.MakeLTRB(*r), LINEAR, skia.Paint(Alphaf=fill * kk * .95, ColorFilter=f))
+                        self._put(c, bare, r, t, skia.Paint(Alphaf=fill * kk * .95, ColorFilter=f))
             else:
                 c.drawPath(h["path"], paint(h["col"], .22 * fill))
                 b, gap = h["b"], 17 / z ** .8

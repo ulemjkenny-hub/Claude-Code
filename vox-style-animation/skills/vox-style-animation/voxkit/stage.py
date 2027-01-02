@@ -224,7 +224,7 @@ class Scene:
         e = d.get("until")
         for i in range(len(out)):
             self.sfx(t0 + .16 * i, "marker", .4, .8)
-        return dict(lines=out, h=y, t0=t0, t1=1e9 if e is None else float(e) if isinstance(e, (int, float)) else self.cue(e, 1e9), x=float(d.get("x", 130)), y=float(d.get("y", H - 190 - y)), k=kick, u=u)
+        return dict(lines=out, h=y, t0=t0, t1=1e9 if e is None else float(e) if isinstance(e, (int, float)) else self.cue(e, 1e9), x=float(d.get("x", 130)), y=float(d.get("y", H - 270 - y)), k=kick, u=u)
 
     def draw_title(self, c, t):
         b, q = self._tb, step(t)

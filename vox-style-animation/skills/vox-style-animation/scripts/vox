@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # vox <story.json> [--check|--stills|--draft] ...   render a storyboard
 # vox fetch search|look|get ...                     find, look through and download pictures and film
+# vox subs <story.json>                            put subtitles on the finished film, and write the file for YouTube
 # vox pick <picture> [out.jpg]                      draw a 0..1 grid over a picture, to read off crop, cut, focus and box values
 set -euo pipefail
 D="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)"
@@ -9,7 +10,8 @@ V="${VOXKIT_VENV:-$HOME/.cache/voxkit/venv}"
 export PYTHONPATH="$D" PYTHONDONTWRITEBYTECODE=1
 case "${1:-}" in
   fetch) shift; exec "$V/bin/python" -m voxkit.fetch "$@" ;;
+  subs) shift; exec "$V/bin/python" -m voxkit.subs "$@" ;;
   pick) shift; exec "$V/bin/python" -m voxkit.pick "$@" ;;
-  "" | -h | --help) sed -n 2,4p "$0" | cut -c3-; exec "$V/bin/python" -m voxkit.render --help ;;
+  "" | -h | --help) sed -n 2,5p "$0" | cut -c3-; exec "$V/bin/python" -m voxkit.render --help ;;
   *) exec "$V/bin/python" -m voxkit.render "$@" ;;
 esac

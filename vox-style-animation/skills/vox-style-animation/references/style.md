@@ -36,6 +36,8 @@ Hand-made things move twelve times a second; only the camera is smooth. That con
 | map label off screen | `label_at` near the place the camera ends |
 | a mark comes too early or late | `cue` with the words it belongs to, or `at` |
 | arrangement is unlucky | another `seed` |
+| a subtitle covers something | move the content up in that scene (`y`, `focus`), or shorten what stands at the bottom; subtitles sit above the source line, 2 lines at most |
+| something flashes for single frames | run the joined film through a frame-by-frame brightness check before you send it; contact sheets miss it |
 | an archive clip is refused for changing shot | news films cut every two to four seconds: move `start` past the cut, or stretch the good part with `speed` 0.6 to 0.9 |
 | the flight starts before the words | `at` is the arrival; make it later or `dur` shorter |
 | the old map sits crooked | more points, six to twelve, spread to all sides; use towns and lake corners, not borders |

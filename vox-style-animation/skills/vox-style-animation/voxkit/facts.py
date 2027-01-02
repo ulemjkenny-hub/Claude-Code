@@ -9,7 +9,7 @@ from . import marks as M
 from . import textures as T
 from . import type as Y
 from .board import Board
-from .camera import Drone, Stop
+from .camera import Drone, Stop, zoompan
 from .chart import fmt
 from .core import Camera, LINEAR, clamp, cover, ease, hsh, lerp, lum, paint, prog, put, rgb, smooth, step, to_skia
 from .pages import Headline, finish_sheet
@@ -54,7 +54,13 @@ class Timeline(Scene):
         zb = min(.95, W * .88 / (xs[-1] - xs[0] + 600))  # far enough back to see every date at once
         back = s.get("back", True) and zb >= .45 and self.dur - ts[-1] >= 3.4
         self.YL = int(max(self.YL, H / zb * .62)) if back else self.YL
+        zc = float(s.get("zoom", 1.0)) * 1.22  # a long flight climbs: the strip has to be tall enough for its highest point
+        top = min(W / max(f(k / 20)[1] for k in range(21)) for f in (zoompan(b - a, W / zc, W / zc)[1] for a, b in zip(xs, xs[1:])))
+        tall = H / top * .74 > self.YL
+        self.YL = int(max(self.YL, H / top * .74)) if tall else self.YL
         pw, ph = int(xs[-1] + (1700 if back else 1300)), int(max(1760, self.YL + H / zb * .62)) if back else 1760
+        ph = int(max(ph, self.YL + H / top * .74)) if tall else ph
+        pw = int(max(pw, xs[-1] + W / top * .55)) if tall else pw
         g = T.paper(2600, int(ph * U), s.get("paper", "newsprint" if vox else "ez"), self.seed % 9, show_through=False)
         g = np.concatenate([g, g[:, ::-1]] * (int(pw * U / 5200) + 1), 1)[:, :int(pw * U)]
         L, YL, pen = Y.Layout(), self.YL, self.th["pen"]
@@ -253,7 +259,7 @@ class Count(Scene):
                 continue
             # label under its number
             sz, ln = Y.fit(g["lab"], self.th["body"], g["w"], 120, min(42, g["size"] * .40) if iconic else clamp(g["size"] * .26, 44, 64), 24, 1.15)
-            low = 46 if s.get("circle") else 20
+            low = 46 if s.get("circle") else max(20, g["size"] * .17) if s.get("decimals") and not iconic else 20  # clear of the comma's tail
             hh = g["size"] * .76 + low - 6 + len(ln) * sz * 1.15
             g["by"] = g["y"] - hh / 2 + g["size"] * .76
             g["lay"] = Y.Layout()

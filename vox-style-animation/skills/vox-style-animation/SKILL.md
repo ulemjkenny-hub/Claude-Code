@@ -27,7 +27,8 @@ These come from how Johnny Harris works (`references/sources.md` has the details
 4. **Write `story.json`** in a new folder for the film, pictures in `img/` next to it. Read `references/scenes.md` for every scene's fields before you write; unknown fields are refused with a message that says what is allowed. `examples/dollar/story.json` is a complete film to start from.
 5. **`$VOX story.json --stills`** makes one contact sheet per scene in `out/stills/`. Open every one and check it against "Look before you render". This takes seconds per scene; a render takes minutes, so find the problems here.
 6. **`$VOX story.json`** renders. Expect 8 to 10 seconds of work per second of film on 4 cores, so about 10 minutes for a one-minute film: run it in the background. After a fix, `--only id,id` re-renders just those scenes and joins the film again. `--draft` gives a fast half-size preview.
-7. **Look at the result**: pull a few frames from `out/video.mp4` around the cuts and marks. Then send the video and say where the clips are.
+7. **Look at the result**: pull a few frames from `out/video.mp4` around the cuts and marks.
+8. **`$VOX subs story.json`** puts the script on the film as subtitles (`out/video-subtitled.mp4`) and writes `out/subtitles.srt` for YouTube. Nothing is rendered again, so run it after every change to the film or its words. Look at one frame per subtitle: no line may cover a number, a name or a mark. Then send the subtitled film and say where the clean one and the clips are.
 
 Do not come back with questions you can settle yourself: pace, scene choice, colours and transitions are your decisions. Ask only when the script cannot be animated without the answer, such as a quote with no source or a number that contradicts itself.
 
@@ -104,7 +105,7 @@ Marker, pen, paper, stamp, whoosh, click and projector sounds are made by the en
 
 ## What the user gets
 
-In `out/`: `video.mp4` (whole film), `clips/01-id.mp4` and so on (one per scene, transitions included, so they can be stretched or trimmed to a recorded voice), `sound-effects.wav`, and `timing.txt` (start, end and words of each scene). Scenes are timed from the script at 150 English or 125 Mongolian words a minute. If the user records a voice and a scene runs long or short, set `dur` on that scene to the measured seconds and re-render it with `--only`.
+In `out/`: `video.mp4` (whole film), `clips/01-id.mp4` and so on (one per scene, transitions included, so they can be stretched or trimmed to a recorded voice), `sound-effects.wav`, and `timing.txt` (start, end and words of each scene). After `$VOX subs`: `video-subtitled.mp4` and `subtitles.srt`; the user wants subtitles on finished films, so make them unless told otherwise. Upload the clean film with the `.srt`, or the subtitled film alone, never both, or the words show twice. Scenes are timed from the script at 150 English or 125 Mongolian words a minute. If the user records a voice and a scene runs long or short, set `dur` on that scene to the measured seconds and re-render it with `--only`.
 
 ## The EZ look
 
@@ -118,4 +119,5 @@ When the user says EZ, or the script is for EZ Эдийн Засаг, set `"them
 - `references/ez-look.md`: the EZ theme and its banned list.
 - `references/mongolia.md`: where to get real film and photographs of Mongolia, what is free and what needs permission.
 - `examples/colour-1913/`: a Mongolian film that uses the version 2 scenes: flown maps, old map overlay, board, detail, timeline, icon count, riding chart, then and now.
+- `examples/gauge-85mm/`: one minute built like a question: a small detail (8.5 cm), why it exists, and an ending that answers the opening. Maps, a to-scale drawing made for the film, a timeline on a true scale.
 - `examples/dollar/`: a complete one-minute film with its pictures and sources.
